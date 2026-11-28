@@ -52,7 +52,7 @@ Use:
 
 The agent ID in each request must match the identity bound to that credential. The API schemas are available at `https://api.cohort.cerbereag.site/docs`.
 
-**Important:** the REST API and MCP service currently maintain separate branch registries. Do not write to the same workspace through both transports at the same time. Choose one transport for the main test.
+**Important:** the REST API and MCP server persist branch records in the same `api_branches` registry for a workspace. However, their runtime caches are process-local and the hosted deployment is not a horizontally scalable coordination plane. For a clean beta test, choose one primary transport for the main workflow and do not run independent writer processes or multiple service instances against the same workspace.
 
 ## 4. Run the coordination test
 
@@ -84,7 +84,7 @@ Also test lease expiry, revocation of an agent credential, and access from a sec
 - Owners and admins can create and revoke invitations; invitation email delivery is manual in this beta.
 - The Setting page exposes `/api/ready` checks, but a green dashboard connection indicator alone does not prove every readiness check has passed.
 - Render Free may sleep when idle; the first request after inactivity can be slow.
-- The REST API and MCP service have separate branch registries. Do not mix writes across them for the same workspace.
+- REST and MCP persist branch records in the shared `api_branches` registry, but their runtime caches and deployment processes remain subject to the single-instance constraints. Avoid concurrent independent writer processes against one workspace.
 - Cohort coordinates shared state; it does not sandbox code or authorize external tools.
 - Do not use Cohort as the sole protection for production workloads or irreversible actions.
 - The Performance page currently reports browser-measured request latency; do not treat it as a complete server-side monitoring system.
