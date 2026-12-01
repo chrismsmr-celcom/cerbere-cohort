@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/cohort-logo.png" alt="Cerbere Cohort" width="150" />
+<img src="docs/cohort-logo.png" alt="Cerbere Cohort" width="200" />
 
 # Cerbere Cohort
 
