@@ -161,10 +161,11 @@ export default function LandingPage() {
         </section>
 
         <section className="co-integrations-bar" id="integrations">
-          <p>CONNECT THE AGENT TOOLS YOUR TEAM ALREADY USES</p>
+          <p>AGENT TOOLS AND FRAMEWORKS</p>
           <div className="co-agent-logos">
             {agentTools.map((tool) => <a key={tool.name} href={tool.href || "#integrations"} target={tool.href ? "_blank" : undefined} rel={tool.href ? "noreferrer" : undefined} title={tool.name} aria-label={tool.name}><img src={tool.url} alt={tool.name} loading="lazy" /><span>{tool.name}</span></a>)}
           </div>
+          <small className="co-logo-note">Connect through Cohort’s MCP server, REST API or Python SDK. Logos identify tools and frameworks; they do not imply vendor certification.</small>
           <div className="co-framework-logos">
             {frameworks.map((framework) => <a key={framework.name} href={framework.href} target="_blank" rel="noreferrer"><img src={framework.logo} alt={framework.name} /><span>{framework.name}</span></a>)}
           </div>
