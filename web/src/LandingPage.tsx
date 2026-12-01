@@ -162,8 +162,14 @@ export default function LandingPage() {
 
         <section className="co-integrations-bar" id="integrations">
           <p>AGENT TOOLS AND FRAMEWORKS</p>
-          <div className="co-agent-logos">
-            {agentTools.map((tool) => <a key={tool.name} href={tool.href || "#integrations"} target={tool.href ? "_blank" : undefined} rel={tool.href ? "noreferrer" : undefined} title={tool.name} aria-label={tool.name}><img src={tool.url} alt={tool.name} loading="lazy" /><span>{tool.name}</span></a>)}
+          <div className="co-agent-logos co-marquee">
+            <div className="co-marquee-track">
+              {[0, 1].map((copy) => (
+                <div className="co-marquee-group" key={copy} aria-hidden={copy === 1 || undefined}>
+                  {agentTools.map((tool) => <a key={tool.name} href={tool.href || "#integrations"} target={tool.href ? "_blank" : undefined} rel={tool.href ? "noreferrer" : undefined} title={tool.name} aria-label={tool.name} tabIndex={copy === 1 ? -1 : undefined}><img src={tool.url} alt={copy === 1 ? "" : tool.name} loading="lazy" /><span>{tool.name}</span></a>)}
+                </div>
+              ))}
+            </div>
           </div>
           <small className="co-logo-note">Connect through Cohort’s MCP server, REST API or Python SDK. Logos identify tools and frameworks; they do not imply vendor certification.</small>
           <div className="co-framework-logos">
