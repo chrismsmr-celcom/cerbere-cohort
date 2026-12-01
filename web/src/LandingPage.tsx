@@ -124,7 +124,7 @@ export default function LandingPage() {
             <span>cohort</span><span className="cs-by">by Cerbère</span>
           </a>
           <nav className="cs-links" aria-label="Main navigation">
-            <a href="#how">How it works</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#integrations">Integrations</a>
+            <a href="#how">How it works</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#technical">Technical</a><a href="#integrations">Integrations</a>
           </nav>
           <div className="cs-nav-actions">
             <a className="cs-login" href="/app">Sign in</a>
@@ -133,7 +133,7 @@ export default function LandingPage() {
           </div>
         </div>
         <nav id="cs-mobile-menu" className={`cs-mobile-menu ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation" hidden={!menuOpen}>
-          {[["#how", "How it works"], ["#architecture", "Architecture"], ["#capabilities", "Capabilities"], ["#integrations", "Integrations"]].map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
+          {[["#how", "How it works"], ["#architecture", "Architecture"], ["#technical", "Technical"], ["#capabilities", "Capabilities"], ["#integrations", "Integrations"]].map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
           <a href="/app" onClick={() => setMenuOpen(false)}>Sign in</a>
         </nav>
       </header>
@@ -142,14 +142,14 @@ export default function LandingPage() {
         <section className="co-hero">
           <div className="co-hero-grid" aria-hidden="true" />
           <div className="co-hero-copy">
-            <div className="co-eyebrow"><span /> MULTI-AGENT COORDINATION INFRASTRUCTURE</div>
-            <h1>Make agents work<br /><em>better together.</em></h1>
-            <p>Shared state. Clear ownership. Reliable execution.</p>
+            <div className="co-eyebrow"><span /> THE COORDINATION LAYER FOR AUTONOMOUS WORK</div>
+            <h1>Agents can work in parallel.<br /><em>They still need to agree.</em></h1>
+            <p>When independent agents touch the same tasks and state, coordination cannot be left to chance. Cohort gives them shared ownership, versioned context and controlled writes.</p>
             <div className="co-hero-actions">
               <a className="co-button primary" href="/app">Start coordinating <ArrowRight size={17} /></a>
               <a className="co-button secondary" href="#how">Explore the system <ChevronRight size={16} /></a>
             </div>
-            <div className="co-hero-meta"><span><ShieldCheck size={15} /> Open-source core</span><i /><span>Works with your existing agents</span><i /><span>No framework lock-in</span></div>
+            <div className="co-hero-meta"><span><ShieldCheck size={15} /> Open-source core</span><i /><span>Shared workspace</span><i /><span>Framework agnostic</span></div>
           </div>
           <div className="co-hero-product" data-reveal>
             <div className="co-product-top"><span><i /> LIVE PRODUCT PREVIEW</span><span>COHORT WORKSPACE / OVERVIEW</span></div>
@@ -172,7 +172,7 @@ export default function LandingPage() {
         </section>
 
         <section className="co-section co-how" id="how">
-          <div className="co-section-heading" data-reveal><span className="co-kicker">WHY COORDINATION MATTERS</span><h2>Parallel agents create leverage.<br /><em>Shared work creates risk.</em></h2><p>When agents operate on the same workspace, they need a reliable way to claim work, exchange state and handle concurrent changes.</p></div>
+          <div className="co-section-heading" data-reveal><span className="co-kicker">WHY COORDINATION MATTERS</span><h2>Parallel agents create leverage.<br /><em>Shared work creates risk.</em></h2><p>Adding more agents increases throughput only while they stay coordinated. Without shared ownership and consistent state, parallel execution can turn into duplicate work, stale updates and silent overwrites.</p></div>
           <div className={`co-demo ${running ? "running" : ""}`}>
             <div className="co-demo-header"><div><span className="co-kicker">INTERACTIVE SCENARIO · 001</span><h3>What happens when a worker wakes up late?</h3><p>A lease expires. Another agent takes ownership. The old worker tries to write.</p></div><button type="button" className="co-run" onClick={runDemo} disabled={running}><Zap size={15} />{running ? "Running…" : "Run scenario"}</button></div>
             <div className="co-demo-grid">
@@ -184,9 +184,50 @@ export default function LandingPage() {
           </div>
         </section>
 
+
+        <section className="co-story-section">
+          <div className="co-section co-story-grid">
+            <div className="co-story-intro" data-reveal>
+              <span className="co-kicker">THE PROBLEM IS NOT THE MODEL. IT IS THE SHARED WORK.</span>
+              <h2>One agent moves fast.<br /><em>Three agents can collide.</em></h2>
+              <p>Agent A claims a task and starts processing. Its lease expires while it is still running. Agent B takes over, reads the latest state and completes the work. Then Agent A wakes up and tries to write its old result.</p>
+              <p>Without coordination, the last write can win—even when it is stale. The system needs to know who owns the work and whether that owner is still allowed to change shared state.</p>
+            </div>
+            <div className="co-collision-card" data-reveal>
+              <div className="co-collision-top"><span>CONCURRENT EXECUTION</span><span>FAILURE MODE / 01</span></div>
+              <div className="co-collision-track">
+                <div className="co-collision-agent"><b>AGENT A</b><span>Lease token 41</span><i className="co-track-line" /><small>Still running on an old snapshot</small></div>
+                <div className="co-collision-agent active"><b>AGENT B</b><span>Lease token 42</span><i className="co-track-line" /><small>New owner · current revision</small></div>
+              </div>
+              <div className="co-collision-write"><span className="co-collision-cross">×</span><div><b>Stale write attempt</b><small>Agent A submits token 41 after token 42 was issued.</small></div><strong>REJECT</strong></div>
+              <p className="co-collision-caption">The coordination layer checks ownership at write time—not just when the task starts.</p>
+            </div>
+          </div>
+        </section>
+
         <section className="co-section co-architecture-section" id="architecture">
           <div className="co-section-heading" data-reveal><span className="co-kicker">HOW COHORT FITS IN</span><h2>One layer between agents<br /><em>and shared work.</em></h2><p>Cohort complements your orchestration framework. It provides the shared coordination primitives that keep independent workers aligned.</p></div>
           <ArchitectureDiagram />
+        </section>
+
+
+        <section className="co-technical-section" id="technical">
+          <div className="co-section co-technical-inner">
+            <div className="co-section-heading" data-reveal><span className="co-kicker">UNDER THE HOOD</span><h2>Coordination enforced<br /><em>at the state boundary.</em></h2><p>Cohort provides shared primitives rather than another orchestration runtime. Your agents keep their tools and reasoning loop; Cohort coordinates access to shared work.</p></div>
+            <div className="co-technical-flow" data-reveal>
+              <div className="co-flow-step"><span>01 / CLAIM</span><LockKeyhole size={19}/><b>Acquire a lease</b><p>An agent claims a task with a time-bounded lease and receives a fencing token.</p><code>lease → token: 41</code></div>
+              <div className="co-flow-arrow"><ArrowRight size={17}/></div>
+              <div className="co-flow-step"><span>02 / READ</span><Database size={19}/><b>Pin a revision</b><p>The agent reads versioned shared state and works against an explicit revision.</p><code>snapshot → rev: 12</code></div>
+              <div className="co-flow-arrow"><ArrowRight size={17}/></div>
+              <div className="co-flow-step"><span>03 / COMMIT</span><GitCommitHorizontal size={19}/><b>Validate the write</b><p>Writes are checked against current ownership and state; stale tokens are rejected.</p><code>write → token valid?</code></div>
+              <div className="co-flow-arrow"><ArrowRight size={17}/></div>
+              <div className="co-flow-step"><span>04 / TRACE</span><Radio size={19}/><b>Record the event</b><p>Coordination activity can be observed and exported to external monitoring systems.</p><code>event → audit stream</code></div>
+            </div>
+            <div className="co-protocol-panel" data-reveal>
+              <div><span className="co-kicker">INTEGRATION SURFACE</span><h3>Keep your runtime. Add shared coordination.</h3><p>Connect agents through the interface that fits your environment.</p></div>
+              <div className="co-protocols"><span><b>MCP</b><small>Tool-native access</small></span><span><b>REST API</b><small>HTTP integration</small></span><span><b>Python SDK</b><small>Application-level calls</small></span></div>
+            </div>
+          </div>
         </section>
 
         <section className="co-capabilities-section" id="capabilities">
@@ -223,7 +264,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="co-footer">
-        <div className="co-footer-main"><div className="co-footer-brand"><a className="cs-brand" href="#top"><img className="cs-brand-logo" src={cohortLogo} alt="" /><span>cohort</span><span className="cs-by">by Cerbère</span></a><p>Coordination infrastructure for AI agents. Independent agents, shared rules, reliable work.</p><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer"><Github size={15} /> GitHub repository <ArrowUpRight size={13} /></a></div><div className="co-footer-links"><div><b>Product</b><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#faq">FAQ</a><a href="/app">Dashboard</a></div><div><b>Resources</b><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer">Open source</a></div><div><b>Legal</b><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT license</a></div><div><b>Contact</b><a href="mailto:christopher-ag@cerbereag.site"><Mail size={14} /> Contact the team</a></div></div></div>
+        <div className="co-footer-main"><div className="co-footer-brand"><a className="cs-brand" href="#top"><img className="cs-brand-logo" src={cohortLogo} alt="" /><span>cohort</span><span className="cs-by">by Cerbère</span></a><p>Coordination infrastructure for AI agents. Independent agents, shared rules, reliable work.</p><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer"><Github size={15} /> GitHub repository <ArrowUpRight size={13} /></a></div><div className="co-footer-links"><div><b>Product</b><a href="#architecture">Architecture</a><a href="#technical">Technical</a><a href="#capabilities">Capabilities</a><a href="#faq">FAQ</a><a href="/app">Dashboard</a></div><div><b>Resources</b><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer">Open source</a></div><div><b>Legal</b><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT license</a></div><div><b>Contact</b><a href="mailto:christopher-ag@cerbereag.site"><Mail size={14} /> Contact the team</a></div></div></div>
         <div className="co-footer-bottom"><span>© {new Date().getFullYear()} Cohort by Cerbère.</span><span><i /> Public beta · open-source core (MIT)</span><a href="#top">Back to top ↑</a></div>
         <a className="co-footer-wordmark" href="#top" aria-label="Cohort — back to top">Cohort</a>
       </footer>
