@@ -38,7 +38,7 @@ It works alongside your existing agents and frameworks through a Python SDK, RES
 
 <div align="center">
 
-<img src="docs/cohortgif.gif" alt="Cerbere Cohort coordination demo" width="860" />
+<img src="docs/cohort-dashboard-active.png" alt="Cerbere Cohort coordination demo" width="860" />
 
 *Coordinate shared work without silently overwriting another agent's changes.*
 
