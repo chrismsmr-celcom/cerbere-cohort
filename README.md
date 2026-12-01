@@ -2,7 +2,7 @@
 
 <img src="docs/cohort-logo.png" alt="Cerbere Cohort" width="200" />
 
-# Cerbere Cohort
+# Cohort build by cerbere
 
 ### Coordination infrastructure for multi-agent systems
 
