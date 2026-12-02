@@ -6,8 +6,6 @@ import {
 } from "lucide-react";
 import cohortLogo from "./cohortLogo";
 import { crewaiLogo, langchainLogo, openaiLogo } from "./frameworkLogos";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
 import "./landing.css";
 import "./landing-refine.css";
 import ScrollWordmark from "./ScrollWordmark";
