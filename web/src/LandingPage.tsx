@@ -6,6 +6,11 @@ import {
 } from "lucide-react";
 import cohortLogo from "./cohortLogo";
 import { crewaiLogo, langchainLogo, openaiLogo } from "./frameworkLogos";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "./landing.css";
+import "./landing-refine.css";
+import ScrollWordmark from "./ScrollWordmark";
 import "./landing.css";
 
 const steps = [
@@ -121,7 +126,7 @@ export default function LandingPage() {
         <div className="cs-nav-inner">
           <a className="cs-brand" href="#top" aria-label="Cohort home">
             <img className="cs-brand-logo" src={cohortLogo} alt="" />
-            <span>cohort</span><span className="cs-by">by Cerbère</span>
+            <span>cohort</span>
           </a>
           <nav className="cs-links" aria-label="Main navigation">
             <a href="#how">How it works</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#technical">Technical</a><a href="#integrations">Integrations</a>
@@ -154,7 +159,7 @@ export default function LandingPage() {
           <div className="co-hero-product" data-reveal>
             <div className="co-product-top"><span><i /> LIVE PRODUCT PREVIEW</span><span>COHORT WORKSPACE / OVERVIEW</span></div>
             <a className="co-product-image" href="https://github.com/chrismsmr-celcom/cohort/blob/main/docs/cohort-dashboard-active.png" target="_blank" rel="noreferrer" aria-label="Open dashboard screenshot">
-              <img src="https://raw.githubusercontent.com/chrismsmr-celcom/cohort/main/docs/cohort-dashboard-active.png" alt="Cohort active dashboard showing agent coordination workspace" loading="lazy" />
+              <img src="https://raw.githubusercontent.com/chrismsmr-celcom/cohort/main/docs/cohort-dashboard-active.png" alt="Cohort active dashboard showing agent coordination workspace" loading="eager" />
             </a>
             <div className="co-product-caption"><span>THE COHORT DASHBOARD</span><span>Workspace · Agents · Shared state</span></div>
           </div>
@@ -166,7 +171,7 @@ export default function LandingPage() {
             <div className="co-marquee-track">
               {[0, 1].map((copy) => (
                 <div className="co-marquee-group" key={copy} aria-hidden={copy === 1 || undefined}>
-                  {agentTools.map((tool) => <a key={tool.name} href={tool.href || "#integrations"} target={tool.href ? "_blank" : undefined} rel={tool.href ? "noreferrer" : undefined} title={tool.name} aria-label={tool.name} tabIndex={copy === 1 ? -1 : undefined}><img src={tool.url} alt={copy === 1 ? "" : tool.name} loading="lazy" /><span>{tool.name}</span></a>)}
+                  {agentTools.map((tool) => <a key={tool.name} href={tool.href || "#integrations"} target={tool.href ? "_blank" : undefined} rel={tool.href ? "noreferrer" : undefined} title={tool.name} aria-label={tool.name} tabIndex={copy === 1 ? -1 : undefined}><img src={tool.url} alt={copy === 1 ? "" : tool.name} loading="eager" /><span>{tool.name}</span></a>)}
                 </div>
               ))}
             </div>
@@ -270,9 +275,9 @@ export default function LandingPage() {
       </main>
 
       <footer className="co-footer">
-        <div className="co-footer-main"><div className="co-footer-brand"><a className="cs-brand" href="#top"><img className="cs-brand-logo" src={cohortLogo} alt="" /><span>cohort</span><span className="cs-by">by Cerbère</span></a><p>Coordination infrastructure for AI agents. Independent agents, shared rules, reliable work.</p><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer"><Github size={15} /> GitHub repository <ArrowUpRight size={13} /></a></div><div className="co-footer-links"><div><b>Product</b><a href="#architecture">Architecture</a><a href="#technical">Technical</a><a href="#capabilities">Capabilities</a><a href="#faq">FAQ</a><a href="/app">Dashboard</a></div><div><b>Resources</b><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer">Open source</a></div><div><b>Legal</b><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT license</a></div><div><b>Contact</b><a href="mailto:christopher-ag@cerbereag.site"><Mail size={14} /> Contact the team</a></div></div></div>
+        <div className="co-footer-main"><div className="co-footer-brand"><a className="cs-brand" href="#top"><img className="cs-brand-logo" src={cohortLogo} alt="" /><span>cohort</span><span className="cs-by">by Cerbere</span></a><p>Coordination infrastructure for AI agents. Independent agents, shared rules, reliable work.</p><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer"><Github size={15} /> GitHub repository <ArrowUpRight size={13} /></a></div><div className="co-footer-links"><div><b>Product</b><a href="#architecture">Architecture</a><a href="#technical">Technical</a><a href="#capabilities">Capabilities</a><a href="#faq">FAQ</a><a href="/app">Dashboard</a></div><div><b>Resources</b><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a><a href="https://github.com/chrismsmr-celcom/cohort" target="_blank" rel="noreferrer">Open source</a></div><div><b>Legal</b><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a><a href="https://github.com/chrismsmr-celcom/cohort/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT license</a></div><div><b>Contact</b><a href="mailto:christopher-ag@cerbereag.site"><Mail size={14} /> Contact the team</a></div></div></div>
         <div className="co-footer-bottom"><span>© {new Date().getFullYear()} Cohort by Cerbère.</span><span><i /> Public beta · open-source core (MIT)</span><a href="#top">Back to top ↑</a></div>
-        <a className="co-footer-wordmark" href="#top" aria-label="Cohort — back to top">Cohort</a>
+        <ScrollWordmark />
       </footer>
     </div>
   );
