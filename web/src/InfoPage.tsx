@@ -9,7 +9,7 @@ export default function InfoPage({ kind }: { kind: InfoKind }) {
   const description = isBlog
     ? "Product updates, engineering notes and ideas about reliable multi-agent coordination will be published here."
     : "This page is being prepared for the Cohort public beta. We are not publishing incomplete legal terms or making unsupported claims about data handling.";
-  return <main className="cs-info-page">
+  return <main className="cohort-site cs-info-page">
     <a className="cs-info-brand" href="/"><img src={cohortLogo} alt="" /> <strong>Cohort</strong></a>
     <div className="cs-info-card">
       <span className="cs-section-kicker">{isBlog ? "THE COHORT BLOG" : "COHORT · PUBLIC BETA"}</span>
