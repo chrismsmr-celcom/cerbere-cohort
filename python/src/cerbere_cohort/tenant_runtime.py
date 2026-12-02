@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextvars
 import json
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -20,7 +21,7 @@ _current_runtime: contextvars.ContextVar["TenantRuntime | None"] = contextvars.C
 )
 _registry: dict[str, "TenantRuntime"] = {}
 _registry_lock = threading.RLock()
-MAX_TENANT_RUNTIMES = max(1, int(__import__("os").getenv("COHORT_MAX_TENANT_RUNTIMES", "64")))
+MAX_TENANT_RUNTIMES = max(1, int(os.getenv("COHORT_MAX_TENANT_RUNTIMES", "64")))
 
 
 class RuntimeCapacityError(RuntimeError):
