@@ -13,6 +13,7 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 
 ### Added
 - Real Git worktree regressions proving disjoint file changes merge without loss, same-line edits produce an explicit Git conflict, and an expired Cohort lease cannot publish after fencing-token takeover.
+- Git worktree E2E guide documenting the tested scenarios and the boundary between Cohort fencing and Git/filesystem operations.
 - PostgreSQL concurrency tests for simultaneous REST/MCP writes to one branch, proving disjoint updates are not lost.
 - Regression tests for escaped nested JSON conflict paths, null-versus-delete, and object/scalar replacement boundaries.
 - PostgreSQL concurrency test for simultaneous REST/MCP commits to the same key, proving one commit wins and the other receives an explicit conflict.
