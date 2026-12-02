@@ -297,3 +297,60 @@ def test_commit_compare_and_swap_requires_branch_read_version():
 
     assert exc.value.code == "cas_base_mismatch"
     assert ws.head.data == {"k": "v"}
+
+
+# --- Nested conflict boundary regressions ---------------------------------------------
+
+def test_nested_conflict_paths_escape_slash_and_tilde_and_replay_resolution():
+    ws = seeded(config={"feature/flag~beta": "off", "owner": "base"})
+    a, b = ws.create_branch("A", "escaped-path-a"), ws.create_branch("B", "escaped-path-b")
+    a.set("config", {"feature/flag~beta": "enabled", "owner": "base"})
+    b.set("config", {"feature/flag~beta": "blocked", "owner": "agent-b"})
+
+    ws.commit("A", a)
+    with pytest.raises(ConflictError) as exc:
+        ws.commit("B", b)
+
+    assert exc.value.conflicting_keys == ["json-pointer:/config/feature~1flag~0beta"]
+
+    ws.commit("B", b, resolver=PreferBranch())
+    assert ws.head.data["config"] == {
+        "feature/flag~beta": "blocked",
+        "owner": "agent-b",
+    }
+    replayed = Workspace.replay(ws.get_events(), ws.store)
+    assert replayed.head.version_id == ws.head.version_id
+    assert replayed.head.data == ws.head.data
+
+
+def test_nested_delete_conflicts_with_explicit_null_not_with_absence():
+    ws = seeded(config={"optional": "value", "stable": True})
+    deleting = ws.create_branch("A", "nested-delete")
+    writing_null = ws.create_branch("B", "nested-null")
+    deleting.set("config", {"stable": True})
+    writing_null.set("config", {"optional": None, "stable": True})
+
+    ws.commit("A", deleting)
+    with pytest.raises(ConflictError) as exc:
+        ws.commit("B", writing_null)
+
+    assert exc.value.conflicting_keys == ["json-pointer:/config/optional"]
+    ws.commit("B", writing_null, resolver=PreferBranch())
+    assert ws.head.data["config"] == {"optional": None, "stable": True}
+
+
+def test_object_to_scalar_replacement_conflicts_at_parent_path():
+    ws = seeded(config={"nested": {"enabled": False}})
+    replacing = ws.create_branch("A", "replace-object")
+    editing_child = ws.create_branch("B", "edit-child")
+    replacing.set("config", "disabled")
+    editing_child.set("config", {"nested": {"enabled": True}})
+
+    ws.commit("A", replacing)
+    head_before = ws.head.version_id
+    with pytest.raises(ConflictError) as exc:
+        ws.commit("B", editing_child)
+
+    assert exc.value.conflicting_keys == ["config"]
+    assert ws.head.version_id == head_before
+    assert ws.head.data["config"] == "disabled"
