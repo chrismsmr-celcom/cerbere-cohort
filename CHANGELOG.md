@@ -4,6 +4,9 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 
 ## [Unreleased]
 
+### Documentation
+- Added an example trace guide explaining the accepted first commit and the unresolved concurrent write that aborts the second branch; linked it from the README quick start and documentation index.
+
 ### Security
 - Enforce branch ownership inside the idempotency transaction before returning cached commit responses, preventing cross-agent replay from disclosing another agent's commit result.
 

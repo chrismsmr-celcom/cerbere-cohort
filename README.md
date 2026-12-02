@@ -155,7 +155,9 @@ print(workspace.head.data)
 
 Both agents started from the same state and changed the same key. Cohort accepts the first commit and rejects the conflicting commit rather than silently replacing the accepted value.
 
-For a runnable example, see [two-agent conflict example](examples/01_two_agents_conflict/README.md).
+For a recorded event-by-event example of this outcome, see the [example trace guide](docs/EXAMPLE_TRACE.md). It explains why the first commit is accepted and the second branch is aborted until the conflicting key is explicitly resolved.
+
+For a runnable SDK example, see [two-agent conflict example](examples/01_two_agents_conflict/README.md).
 
 ### 3. Run the test suite
 
@@ -217,6 +219,7 @@ Cohort is framework-independent at the protocol boundary. A client needs a compa
 | --- | --- |
 | [Integration guide](docs/INTEGRATIONS.md) | Agent clients, connection methods, and integration boundaries. |
 | [Concepts](docs/CONCEPTS.md) | Workspace, branches, conflicts, leases, fencing, and event history. |
+| [Example trace](docs/EXAMPLE_TRACE.md) | Read the sample JSONL event trace and its expected conflict/abort outcome. |
 | [Reliability hardening](docs/RELIABILITY_HARDENING.md) | Acceptance criteria and regression coverage for tenant isolation, atomicity, fencing, idempotency, and concurrency. |
 | [MCP server](integrations/mcp-server/README.md) | MCP transports, authentication, tools, and client setup. |
 | [Deployment](docs/DEPLOYMENT.md) | Hosted beta architecture and deployment steps. |
