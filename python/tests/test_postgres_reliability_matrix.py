@@ -110,3 +110,54 @@ def test_independent_postgres_clients_race_for_one_resource_lease_and_fence_stal
     finally:
         first.close()
         second.close()
+
+
+def test_independent_postgres_clients_execute_same_idempotency_request_once():
+    from cerbere_cohort.postgres import PostgresPersistentWorkspace
+
+    organization_id = str(uuid4())
+    first = PostgresPersistentWorkspace(
+        DATABASE_URL, organization_id=organization_id
+    )
+    second = PostgresPersistentWorkspace(
+        DATABASE_URL, organization_id=organization_id
+    )
+    barrier = threading.Barrier(2)
+    outcomes = []
+    executions = []
+    outcome_lock = threading.Lock()
+
+    def worker(workspace):
+        barrier.wait(timeout=10)
+
+        def operation():
+            executions.append("executed")
+            return {"execution": 1, "stable": True}
+
+        result = workspace.execute_idempotent(
+            "concurrent-scope", "same-key", "same-request", operation
+        )
+        with outcome_lock:
+            outcomes.append(result)
+
+    try:
+        threads = [
+            threading.Thread(target=worker, args=(first,)),
+            threading.Thread(target=worker, args=(second,)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=20)
+
+        assert all(not thread.is_alive() for thread in threads)
+        assert len(executions) == 1
+        assert outcomes == [{"execution": 1, "stable": True}] * 2
+        assert first._conn.execute(
+            "SELECT COUNT(*) FROM idempotency_records "
+            "WHERE scope = ? AND idempotency_key = ?",
+            ("concurrent-scope", "same-key"),
+        ).fetchone()[0] == 1
+    finally:
+        first.close()
+        second.close()
