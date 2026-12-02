@@ -11,7 +11,8 @@ import InfoPage from "./InfoPage";
 // Apply the saved theme before first paint so the sign-in screen matches too.
 try {
   const saved = localStorage.getItem("cohort-theme");
-  document.documentElement.dataset.theme = saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  // Dark by default, like the public site; the toggle still lets people switch.
+  document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
 } catch { document.documentElement.dataset.theme = "light"; }
 
 const path = window.location.pathname;
