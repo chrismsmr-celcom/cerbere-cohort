@@ -74,7 +74,8 @@ REQUIRE_LEASES = os.getenv("COHORT_REQUIRE_LEASES", "true" if DATABASE_URL else 
 if DATABASE_URL:
     from cerbere_cohort.postgres import _Connection
     from cerbere_cohort.tenant_runtime import (
-        WorkspaceProxy, BranchesProxy, LockProxy, get_runtime, set_current_runtime, reset_current_runtime,
+        WorkspaceProxy, BranchesProxy, LockProxy, acquire_runtime, release_runtime,
+        RuntimeCapacityError, set_current_runtime, reset_current_runtime,
     )
     import cerbere_cohort.tenant_runtime as _tenant_runtime
     _tenant_runtime.DATABASE_URL = DATABASE_URL
@@ -185,7 +186,10 @@ async def bind_workspace_runtime(request: Request, call_next):
                 authenticate_agent_token(bearer, organization_id)
             else:
                 require_workspace_member(authorization, organization_id)
-            runtime = get_runtime(organization_id)
+            try:
+                runtime = acquire_runtime(organization_id)
+            except RuntimeCapacityError as exc:
+                return JSONResponse(status_code=503, content={"detail": str(exc)})
             runtime_token = set_current_runtime(runtime)
         return await call_next(request)
     except HTTPException as exc:
@@ -193,6 +197,7 @@ async def bind_workspace_runtime(request: Request, call_next):
     finally:
         if runtime_token is not None:
             reset_current_runtime(runtime_token)
+            release_runtime(runtime)
 
 
 
