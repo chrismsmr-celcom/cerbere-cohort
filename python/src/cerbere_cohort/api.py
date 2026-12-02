@@ -74,7 +74,7 @@ REQUIRE_LEASES = os.getenv("COHORT_REQUIRE_LEASES", "true" if DATABASE_URL else 
 if DATABASE_URL:
     from cerbere_cohort.postgres import _Connection
     from cerbere_cohort.tenant_runtime import (
-        WorkspaceProxy, BranchesProxy, LockProxy, acquire_runtime, release_runtime,
+        WorkspaceProxy, BranchesProxy, LockProxy, get_runtime, acquire_runtime, release_runtime,
         RuntimeCapacityError, set_current_runtime, reset_current_runtime,
     )
     import cerbere_cohort.tenant_runtime as _tenant_runtime
