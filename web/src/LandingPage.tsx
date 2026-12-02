@@ -9,7 +9,10 @@ import { crewaiLogo, langchainLogo, openaiLogo } from "./frameworkLogos";
 import "./landing.css";
 import "./landing-refine.css";
 import ScrollWordmark from "./ScrollWordmark";
-import "./landing.css";
+import LogoCarousel from "./LogoCarousel";
+import FounderStory from "./FounderStory";
+import Seo from "./Seo";
+import "./landing-polish.css";
 
 const steps = [
   { task: "Claim shared task", detail: "lease acquired · token 41" },
@@ -31,16 +34,11 @@ const frameworks = [
   { name: "OpenAI Agents SDK", note: "Agent orchestration SDK", logo: openaiLogo, href: "https://openai.github.io/openai-agents-python/" },
 ];
 
-const agentTools = [
-  { name: "Claude Code", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/claudecode-color.png", href: "https://github.com/anthropics/claude-code" },
-  { name: "Codex CLI", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/codex-color.png", href: "https://github.com/openai/codex" },
-  { name: "Gemini CLI", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/geminicli-color.png", href: "https://github.com/google-gemini/gemini-cli" },
-  { name: "Cursor", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/cursor.png" },
-  { name: "GitHub Copilot", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/githubcopilot.png" },
-  { name: "OpenCode", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/opencode.png" },
-  { name: "OpenHands", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/openhands-color.png", href: "https://github.com/OpenHands/OpenHands" },
-  { name: "Hermes", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/hermesagent.png", href: "https://github.com/NousResearch/hermes-agent" },
-  { name: "Goose", url: "https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-png/dark/goose.png", href: "https://github.com/aaif-goose/Goose" },
+const faq = [
+  { q: "Does Cohort replace LangChain or CrewAI?", a: "No. Cohort is a coordination layer that works alongside existing agent frameworks and tools." },
+  { q: "How do agents connect to Cohort?", a: "Through the Python SDK, REST API or Model Context Protocol (MCP)." },
+  { q: "Is Cohort open source?", a: "The core is available under the MIT license. The current public beta is free to use." },
+  { q: "Does Cohort run in production today?", a: "Cohort is in public beta. Evaluate it against your own workflows and operational requirements before relying on it for critical workloads." },
 ];
 
 const destinations = ["OpenTelemetry · OTLP/HTTP", "Splunk · HEC", "Datadog", "Microsoft Sentinel", "Elasticsearch"];
@@ -119,6 +117,7 @@ export default function LandingPage() {
 
   return (
     <div className="cohort-site" id="top" ref={rootRef}>
+      <Seo faq={faq} />
       <a className="cs-skip" href="#main">Skip to content</a>
       <header className="cs-nav">
         <div className="cs-nav-inner">
@@ -127,7 +126,7 @@ export default function LandingPage() {
             <span>cohort</span>
           </a>
           <nav className="cs-links" aria-label="Main navigation">
-            <a href="#how">How it works</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#technical">Technical</a><a href="#integrations">Integrations</a>
+            <a href="#why">Why Cohort</a><a href="#how">How it works</a><a href="#architecture">Architecture</a><a href="#capabilities">Capabilities</a><a href="#technical">Technical</a><a href="#integrations">Integrations</a>
           </nav>
           <div className="cs-nav-actions">
             <a className="cs-login" href="/app">Sign in</a>
@@ -136,7 +135,7 @@ export default function LandingPage() {
           </div>
         </div>
         <nav id="cs-mobile-menu" className={`cs-mobile-menu ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation" hidden={!menuOpen}>
-          {[["#how", "How it works"], ["#architecture", "Architecture"], ["#technical", "Technical"], ["#capabilities", "Capabilities"], ["#integrations", "Integrations"]].map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
+          {[["#why", "Why Cohort"], ["#how", "How it works"], ["#architecture", "Architecture"], ["#technical", "Technical"], ["#capabilities", "Capabilities"], ["#integrations", "Integrations"]].map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
           <a href="/app" onClick={() => setMenuOpen(false)}>Sign in</a>
         </nav>
       </header>
@@ -157,28 +156,19 @@ export default function LandingPage() {
           <div className="co-hero-product" data-reveal>
             <div className="co-product-top"><span><i /> LIVE PRODUCT PREVIEW</span><span>COHORT WORKSPACE / OVERVIEW</span></div>
             <a className="co-product-image" href="https://github.com/chrismsmr-celcom/cohort/blob/main/docs/cohort-dashboard-active.png" target="_blank" rel="noreferrer" aria-label="Open dashboard screenshot">
-              <img src="https://raw.githubusercontent.com/chrismsmr-celcom/cohort/main/docs/cohort-dashboard-active.png" alt="Cohort active dashboard showing agent coordination workspace" loading="eager" />
+              <img src="https://raw.githubusercontent.com/chrismsmr-celcom/cohort/main/docs/cohort-dashboard-active.png" alt="Cohort active dashboard showing agent coordination workspace" loading="eager" decoding="async" />
             </a>
             <div className="co-product-caption"><span>THE COHORT DASHBOARD</span><span>Workspace · Agents · Shared state</span></div>
           </div>
         </section>
 
         <section className="co-integrations-bar" id="integrations">
-          <p>AGENT TOOLS AND FRAMEWORKS</p>
-          <div className="co-agent-logos co-marquee">
-            <div className="co-marquee-track">
-              {[0, 1].map((copy) => (
-                <div className="co-marquee-group" key={copy} aria-hidden={copy === 1 || undefined}>
-                  {agentTools.map((tool) => <a key={tool.name} href={tool.href || "#integrations"} target={tool.href ? "_blank" : undefined} rel={tool.href ? "noreferrer" : undefined} title={tool.name} aria-label={tool.name} tabIndex={copy === 1 ? -1 : undefined}><img src={tool.url} alt={copy === 1 ? "" : tool.name} loading="eager" /><span>{tool.name}</span></a>)}
-                </div>
-              ))}
-            </div>
-          </div>
+          <p>Works with the agent tools and frameworks you already use</p>
+          <LogoCarousel />
           <small className="co-logo-note">Connect through Cohort’s MCP server, REST API or Python SDK. Logos identify tools and frameworks; they do not imply vendor certification.</small>
-          <div className="co-framework-logos">
-            {frameworks.map((framework) => <a key={framework.name} href={framework.href} target="_blank" rel="noreferrer"><img src={framework.logo} alt={framework.name} /><span>{framework.name}</span></a>)}
-          </div>
         </section>
+
+        <FounderStory />
 
         <section className="co-section co-how" id="how">
           <div className="co-section-heading" data-reveal><span className="co-kicker">WHY COORDINATION MATTERS</span><h2>Parallel agents create leverage.<br /><em>Shared work creates risk.</em></h2><p>Adding more agents increases throughput only while they stay coordinated. Without shared ownership and consistent state, parallel execution can turn into duplicate work, stale updates and silent overwrites.</p></div>
@@ -266,7 +256,7 @@ export default function LandingPage() {
 
         <section className="co-faq-section co-section" id="faq">
           <div className="co-section-heading" data-reveal><span className="co-kicker">COMMON QUESTIONS</span><h2>Clear answers.<br /><em>No hidden assumptions.</em></h2></div>
-          <div className="co-faq-list"><details><summary>Does Cohort replace LangChain or CrewAI?<ChevronRight size={17} /></summary><p>No. Cohort is a coordination layer that works alongside existing agent frameworks and tools.</p></details><details><summary>How do agents connect to Cohort?<ChevronRight size={17} /></summary><p>Through the Python SDK, REST API or Model Context Protocol (MCP).</p></details><details><summary>Is Cohort open source?<ChevronRight size={17} /></summary><p>The core is available under the MIT license. The current public beta is free to use.</p></details><details><summary>Does Cohort run in production today?<ChevronRight size={17} /></summary><p>Cohort is in public beta. Evaluate it against your own workflows and operational requirements before relying on it for critical workloads.</p></details></div>
+          <div className="co-faq-list">{faq.map(({ q, a }) => <details key={q}><summary>{q}<ChevronRight size={17} /></summary><p>{a}</p></details>)}</div>
         </section>
 
         <section className="co-final-cta" data-reveal><span className="co-kicker">MAKE PRODUCTIVITY WORK</span><h2>Give every agent room<br /><em>to work together.</em></h2><p>Start with a shared workspace. Add your agents when you're ready.</p><a className="co-button primary" href="/app">Get started with Cohort <ArrowRight size={17} /></a></section>
