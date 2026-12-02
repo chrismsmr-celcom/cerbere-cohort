@@ -234,7 +234,7 @@ Cohort is an early beta under active development. The repository currently inclu
 Important operational boundaries:
 
 - **Local SQLite mode is for trusted local use.** It does not provide the hosted authentication boundary; keep unauthenticated local services bound to loopback.
-- **Hosted deployment is not yet a horizontally scalable control plane.** Follow the single-instance and worker constraints in the deployment guide.
+- **Hosted deployment is not yet a horizontally scalable control plane.** It uses a bounded per-process tenant runtime cache (`COHORT_MAX_TENANT_RUNTIMES`, default 64); idle runtimes may be evicted and restored from PostgreSQL, while active runtimes are pinned. Follow the single-instance and worker constraints in the deployment guide.
 - **REST and MCP deployment topologies have operational constraints.** Follow the transport-specific guidance and avoid mixing writers until the shared-runtime boundary is verified for your deployment.
 - **Conflict detection is key-based.** Cohort does not perform semantic code review or guarantee that a resolver's chosen value is correct.
 - **Cohort is not a sandbox or external tool authorization system.** It coordinates shared state, leases, tasks, and events; it does not contain arbitrary agent code or authorize every external action.

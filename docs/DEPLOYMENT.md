@@ -10,7 +10,7 @@ This guide deploys the hosted REST API and React dashboard. It describes the cur
 - **Authentication:** Supabase Auth access tokens verified through the project's asymmetric JWKS keys.
 - **Tenant isolation:** each organization is routed to a dedicated PostgreSQL schema.
 
-Multiple organizations can use the same API instance. The tenant runtime, branch registry, and coordination engine caches are process-local, so do not scale the API to multiple Render instances or multiple Uvicorn workers. Cross-process API/MCP writes are not coordinated.
+Multiple organizations can use the same API instance. The tenant runtime, branch registry, and coordination engine caches are process-local, so do not scale the API to multiple Render instances or multiple Uvicorn workers. Cross-process API/MCP writes are not coordinated. Within the single process, tenant runtimes are held in a bounded LRU cache; idle tenant connections can be evicted and restored from PostgreSQL.
 
 Do not configure an unrelated database for the API: membership checks read `public.cohort_memberships` from the same `DATABASE_URL` used by the runtime.
 
@@ -48,6 +48,7 @@ Set these environment variables:
 | `COHORT_CORS_ORIGINS` | Exact dashboard origin(s), comma-separated, no wildcard |
 | `COHORT_ENV` | `production` |
 | `COHORT_REQUIRE_LEASES` | `true` for hosted beta; every agent must acquire a lease before writing a key |
+| `COHORT_MAX_TENANT_RUNTIMES` | Optional; maximum cached organization runtimes, default `64` (minimum `1`). Active request runtimes are never evicted; if all slots are active, new tenant requests receive HTTP `503` and can be retried. |
 | `COHORT_TELEMETRY_COLLECTOR_ENABLED` | Optional; `true` only if accepting opt-in Community installation pings |
 
 `COHORT_ORGANIZATION_ID` is not required. Organizations are created through onboarding and selected per request after membership verification. Render provides `PORT`; do not hard-code it.
@@ -93,7 +94,7 @@ The readiness endpoint verifies database connectivity, required application tabl
 ## 5. Current operational limits
 
 - One API process/instance only. Do not horizontally scale until the tenant runtime and branch registry are moved behind a shared coordination boundary.
-- Multiple organizations are schema-isolated in PostgreSQL, but process-local caches still require a single API instance.
+- Multiple organizations are schema-isolated in PostgreSQL. The process-local runtime cache is bounded by `COHORT_MAX_TENANT_RUNTIMES` (default 64); only idle runtimes are evicted, and their state is reloaded from PostgreSQL on the next request. If every cache slot is active, a new tenant request receives HTTP 503 rather than evicting an in-use connection. This bounds connection growth but does not make the API horizontally scalable.
 - Remote MCP Streamable HTTP authenticates every agent request and routes it to the organization schema identified by its globally unique agent credential. It can serve multiple organizations on one MCP service instance.
 - The REST API and MCP server use a durable `api_branches` registry within the workspace database, including migration of legacy MCP branch records. Their runtime caches are still process-local. Keep each service at one instance and one worker, and do not scale or run multiple independent writer processes against the same workspace until the runtime coordination boundary is explicitly designed and verified.
 - Agent credentials are bound to an agent identity and events distinguish the authenticated actor from the target agent. This is not external-tool authorization or sandboxing.

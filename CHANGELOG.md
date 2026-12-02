@@ -4,7 +4,11 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 
 ## [Unreleased]
 
+### Fixed
+- Bound the hosted API's per-process tenant runtime cache, pin active request runtimes, close evicted idle PostgreSQL connections, and return HTTP 503 when all runtime slots are active.
+
 ### Added
+- Tenant runtime lifecycle tests covering idle eviction, active-request pinning, connection closure, and same-tenant reuse.
 - PostgreSQL reliability regressions for cross-organization task/idempotency isolation and concurrent resource-lease fencing.
 - Reliability hardening acceptance matrix covering tenant isolation, atomicity, fencing, idempotency, and concurrency.
 

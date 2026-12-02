@@ -58,6 +58,12 @@ The new PostgreSQL regression tests are in
 - The hosted API currently requires a single application instance. Do not
   advertise horizontal API scaling until the in-memory tenant runtime and
   branch registries have a deliberate cross-process lifecycle strategy.
+- The per-process tenant runtime cache is bounded by
+  `COHORT_MAX_TENANT_RUNTIMES` (default 64). Requests pin runtimes while active;
+  only idle entries may be evicted, and eviction closes the PostgreSQL
+  connection. If all entries are active, the API returns HTTP 503 rather than
+  evicting an in-use runtime. This bounds connection growth but is not a
+  substitute for a shared cross-process runtime.
 - A PostgreSQL schema per organization isolates data namespaces; it does not
   replace membership checks, credential scopes, or authorization at each
   request boundary.
@@ -76,8 +82,8 @@ For every reliability change:
 2. Run the focused test and the complete affected suite.
 3. Run PostgreSQL integration tests with independent connections.
 4. Update this matrix and the relevant concept, deployment, API, or MCP guide.
-5. Update the README when public behavior, supported guarantees, or setup
-   instructions change.
+5. Update the README and deployment guide when public behavior, supported
+   guarantees, configuration, or setup instructions change.
 6. Add a changelog entry and verify the final CI run.
 
 Do not describe a check as passing unless the corresponding CI job or local

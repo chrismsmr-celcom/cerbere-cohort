@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import contextvars
 import json
+import os
 import threading
+import time
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -19,6 +21,11 @@ _current_runtime: contextvars.ContextVar["TenantRuntime | None"] = contextvars.C
 )
 _registry: dict[str, "TenantRuntime"] = {}
 _registry_lock = threading.RLock()
+MAX_TENANT_RUNTIMES = max(1, int(os.getenv("COHORT_MAX_TENANT_RUNTIMES", "64")))
+
+
+class RuntimeCapacityError(RuntimeError):
+    """Raised when every cached tenant runtime is currently in use."""
 
 
 @dataclass
@@ -27,6 +34,8 @@ class TenantRuntime:
     workspace: PostgresPersistentWorkspace
     branches: dict[str, dict[str, Any]] = field(default_factory=dict)
     lock: threading.RLock = field(default_factory=threading.RLock)
+    active_requests: int = 0
+    last_accessed: float = field(default_factory=time.monotonic)
 
 
 def _ensure_branch_table(runtime: TenantRuntime) -> None:
@@ -81,23 +90,70 @@ def _restore_branches(runtime: TenantRuntime) -> None:
     conn.commit()
 
 
-def get_runtime(organization_id: str) -> TenantRuntime:
-    org_id = str(UUID(organization_id))
-    with _registry_lock:
-        runtime = _registry.get(org_id)
-        if runtime is not None:
-            return runtime
-        if not DATABASE_URL:
-            raise RuntimeError("DATABASE_URL is required for workspace-scoped runtime")
-        workspace = PostgresPersistentWorkspace(
-            DATABASE_URL, require_leases=REQUIRE_LEASES, organization_id=org_id
-        )
+def _get_or_create_runtime_locked(org_id: str) -> TenantRuntime:
+    runtime = _registry.get(org_id)
+    if runtime is not None:
+        runtime.last_accessed = time.monotonic()
+        return runtime
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is required for workspace-scoped runtime")
+    workspace = PostgresPersistentWorkspace(
+        DATABASE_URL, require_leases=REQUIRE_LEASES, organization_id=org_id
+    )
+    try:
         workspace._workspace._require_leases = REQUIRE_LEASES
         runtime = TenantRuntime(org_id, workspace)
         _ensure_branch_table(runtime)
         _restore_branches(runtime)
-        _registry[org_id] = runtime
+    except Exception:
+        workspace.close()
+        raise
+    _registry[org_id] = runtime
+    return runtime
+
+
+def get_runtime(organization_id: str) -> TenantRuntime:
+    """Return a cached runtime; request handlers should use acquire_runtime()."""
+    org_id = str(UUID(organization_id))
+    with _registry_lock:
+        return _get_or_create_runtime_locked(org_id)
+
+
+def acquire_runtime(organization_id: str) -> TenantRuntime:
+    """Pin a tenant runtime for one request, evicting only idle cached runtimes."""
+    org_id = str(UUID(organization_id))
+    with _registry_lock:
+        runtime = _registry.get(org_id)
+        if runtime is None and len(_registry) >= MAX_TENANT_RUNTIMES:
+            idle = [
+                candidate for candidate in _registry.values()
+                if candidate.active_requests == 0
+            ]
+            if not idle:
+                raise RuntimeCapacityError(
+                    "Tenant runtime capacity is temporarily full; retry the request"
+                )
+            victim = min(idle, key=lambda candidate: candidate.last_accessed)
+            try:
+                victim.workspace.close()
+            finally:
+                _registry.pop(victim.organization_id, None)
+        runtime = _get_or_create_runtime_locked(org_id)
+        runtime.active_requests += 1
+        runtime.last_accessed = time.monotonic()
         return runtime
+
+
+def release_runtime(runtime: TenantRuntime) -> None:
+    """Release a request pin so the runtime can be evicted when idle."""
+    with _registry_lock:
+        cached = _registry.get(runtime.organization_id)
+        if cached is not runtime:
+            return
+        if runtime.active_requests <= 0:
+            raise RuntimeError("Tenant runtime released without an active request")
+        runtime.active_requests -= 1
+        runtime.last_accessed = time.monotonic()
 
 
 def set_current_runtime(runtime: TenantRuntime):
