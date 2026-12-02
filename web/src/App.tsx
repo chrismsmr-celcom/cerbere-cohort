@@ -3,8 +3,9 @@ import type { FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import Dashboard from "./Dashboard";
 import "./styles/app.css";
+import "./styles/app-polish.css";
 import cohortLogo from "./cohortLogo";
-import { GitHubLogo, GitLabLogo, GoogleLogo, SsoLogo } from "./components/ProviderLogos";
+import { GitHubLogo, GoogleLogo, SsoLogo } from "./components/ProviderLogos";
 import { authConfigured, authEnvironmentPresent, getActiveWorkspaceId, setActiveWorkspaceId, supabase, type CohortWorkspace } from "./auth";
 import { api } from "./lib/api";
 
@@ -127,7 +128,7 @@ export default function App() {
       else { setSent(true); setMessage({ tone: "info", text: `We sent a secure link to ${email.trim()}. Check your inbox.` }); }
       setBusy(false);
     }
-    async function signInWithProvider(provider: "google" | "github" | "gitlab") {
+    async function signInWithProvider(provider: "google" | "github") {
       if (!supabase) return;
       setBusy(true); setMessage(null);
       const redirectTo = oauthAuthorizationId
@@ -210,7 +211,7 @@ function AuthScreen({ title, subtitle, message, children }: { title: string; sub
 
 
 type AuthMode = "signin" | "signup";
-type OAuthProvider = "google" | "github" | "gitlab";
+type OAuthProvider = "google" | "github";
 
 function SplitAuthScreen({ mode, email, busy, sent, message, onEmailChange, onSubmit, onProvider, onModeChange }: {
   mode: AuthMode; email: string; busy: boolean; sent: boolean;
@@ -243,7 +244,6 @@ function SplitAuthScreen({ mode, email, busy, sent, message, onEmailChange, onSu
         <div className="auth-provider-list">
           <button type="button" className="auth-provider" aria-label="Continue with Google" disabled={busy} onClick={() => onProvider("google")}><GoogleLogo className="provider-logo" /><span>Google</span></button>
           <button type="button" className="auth-provider" aria-label="Continue with GitHub" disabled={busy} onClick={() => onProvider("github")}><GitHubLogo className="provider-logo" /><span>GitHub</span></button>
-          <button type="button" className="auth-provider" aria-label="Continue with GitLab" disabled={busy} onClick={() => onProvider("gitlab")}><GitLabLogo className="provider-logo" /><span>GitLab</span></button>
           <button type="button" className="auth-provider auth-provider-disabled" aria-label="Continue with SSO (coming soon)" disabled aria-disabled="true" title="Azure SSO will be available soon">
             <SsoLogo className="provider-logo" /><span>SSO</span><span className="coming-soon">Soon</span>
           </button>
