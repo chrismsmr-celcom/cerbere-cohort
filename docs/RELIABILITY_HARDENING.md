@@ -48,7 +48,7 @@ The audit covers:
 | Atomicity | A failed guard or database operation cannot leave a partial commit, task completion, branch status, or idempotency response. | `test_api_idempotent_commit.py`, `test_fencing_atomicity.py`, PostgreSQL task coordination tests. | SQLite failure injection after object persistence, after event persistence, and during idempotency-row insertion; verify rollback in the live instance and after reopening the database. |
 | Fencing | Expired or superseded lease/task owners cannot publish writes or complete tasks. | `test_persistence_fencing_token.py`, `test_persistence_lease_handoff.py`, `test_postgres_task_coordination.py`. | Concurrent PostgreSQL lease acquisition followed by stale-writer rejection. |
 | Idempotency | Repeating the same logical request returns the original result; reusing a key for a different request is rejected, including concurrent requests from independent connections. | `test_idempotency.py`, `test_api_idempotent_commit.py`, `test_postgres_task_coordination.py`. | SQLite and PostgreSQL same-key races prove one execution and one durable response; conflicting request hashes produce one winner and one conflict. |
-| Concurrency | Independent clients and OS processes cannot both acquire one lease; REST refresh reads workspace and branch registry from one serialized database view. | `test_persistence_multiprocess_leases.py`, `test_postgres_task_coordination.py`, `test_postgres_live_integration.py`. | PostgreSQL OS-process race verifies one lease winner and one `lease_held` result using separate connections and runtimes; independent-connection REST refresh verifies atomic journal/branch reload. |
+| Concurrency | Independent clients and OS processes cannot both acquire one lease; concurrent REST/MCP writes cannot lose disjoint branch updates; conflicting cross-transport commits produce one winner and one explicit conflict. | `test_persistence_multiprocess_leases.py`, `test_postgres_task_coordination.py`, `test_postgres_live_integration.py`. | PostgreSQL OS-process lease race; REST/MCP simultaneous writes to one branch; REST/MCP simultaneous commits to the same key; independent-connection REST refresh atomicity. |
 
 Cross-connection idempotency race coverage is in `python/tests/test_idempotency_concurrency.py`\nand `test_postgres_reliability_matrix.py`. The tests synchronize independent\nclients at the request boundary and verify a single operation execution and a\nsingle durable idempotency row.\n\nFailure-injection coverage for SQLite transaction boundaries is in
 `python/tests/test_transaction_failure_atomicity.py`. It forces failures after
@@ -56,9 +56,13 @@ objects are written, after events are written, and while the idempotency record
 is inserted, then verifies the live workspace and a reopened connection both
 see only the last committed state.
 
-The new PostgreSQL regression tests are in
-`python/tests/test_postgres_reliability_matrix.py`. They require
-`COHORT_TEST_DATABASE_URL` and are skipped when that variable is absent.
+The PostgreSQL regression tests are in
+`python/tests/test_postgres_reliability_matrix.py` and
+`integrations/mcp-server/tests/test_postgres_shared_registry.py`. They require
+`COHORT_TEST_DATABASE_URL` and are skipped when that variable is absent. The
+REST/MCP race tests use separate PostgreSQL connections and independent service
+instances, synchronize both writers at the request boundary, and verify the
+durable branch row and published workspace state after both operations finish.
 
 ## Idempotency authorization invariant
 
