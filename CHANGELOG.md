@@ -4,6 +4,12 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 
 ## [Unreleased]
 
+### Security
+- Enforce branch ownership inside the idempotency transaction before returning cached commit responses, preventing cross-agent replay from disclosing another agent's commit result.
+
+### Added
+- Regression test proving a different agent cannot replay an owner's committed branch response.
+
 ### Fixed
 - Bound the hosted API's per-process tenant runtime cache, pin active request runtimes, close evicted idle PostgreSQL connections, and return HTTP 503 when all runtime slots are active.
 

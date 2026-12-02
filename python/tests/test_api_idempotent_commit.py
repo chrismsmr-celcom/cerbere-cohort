@@ -126,3 +126,40 @@ def test_expired_task_owner_cannot_publish_branch_commit(tmp_path, monkeypatch):
     assert store.head.version_id == before
     assert tasks.get(task["task_id"])["status"] == "running"
     store.close()
+
+
+
+def test_idempotent_commit_replay_does_not_bypass_agent_ownership(tmp_path, monkeypatch):
+    store = PersistentWorkspace(tmp_path / "idempotency-authorization.db")
+    _api_branch_schema(store)
+    monkeypatch.setattr(api, "workspace", store)
+    monkeypatch.setattr(api, "_branches", {})
+    monkeypatch.setattr(api, "_lock", threading.RLock())
+
+    owner = {"principal_type": "agent", "agent_id": "agent-a"}
+    attacker = {"principal_type": "agent", "agent_id": "agent-b"}
+
+    created = api.create_branch(
+        api.BranchCreate(agent_id="agent-a", name="private-release"), owner
+    )
+    api.write_branch(
+        created["id"], api.BranchWrite(key="release/version", value="v1"), owner
+    )
+    first = api.commit_branch(
+        created["id"], owner, api.CommitRequest(), "private-release-commit"
+    )
+    assert first["ok"] is True
+
+    # The idempotency row exists, but its stored response must not be readable
+    # by a different agent that does not own the branch.
+    with pytest.raises(HTTPException) as exc:
+        api.commit_branch(
+            created["id"], attacker, api.CommitRequest(), "private-release-commit"
+        )
+    assert exc.value.status_code == 404
+    assert store.head.data["release/version"] == "v1"
+    assert len([
+        event for event in store.get_events()
+        if event.action == "workspace.commit"
+    ]) == 1
+    store.close()

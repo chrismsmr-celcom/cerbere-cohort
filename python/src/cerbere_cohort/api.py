@@ -1273,10 +1273,20 @@ def commit_branch(
                     "actual_head_version": exc.details.get("actual_head_version"),
                 }
 
+        def authorize_commit_replay():
+            # Authorization must run before execute_idempotent reads a cached
+            # response, including retries after the branch has been merged.
+            row = workspace._conn.execute(
+                "SELECT agent_id FROM api_branches WHERE branch_id = ?", (branch_id,)
+            ).fetchone()
+            if not row or not _agent_owns(context, row["agent_id"]):
+                raise HTTPException(404, "Open branch not found")
+
         try:
             with _lock:
                 return workspace.execute_idempotent(
-                    f"branch:{branch_id}:commit", key, request_hash, commit_once
+                    f"branch:{branch_id}:commit", key, request_hash,
+                    commit_once, authorize=authorize_commit_replay,
                 )
         except IdempotencyConflict as exc:
             raise HTTPException(409, detail={"code": "idempotency_key_reused", "message": str(exc)}) from exc

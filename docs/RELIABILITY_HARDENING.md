@@ -53,6 +53,18 @@ The new PostgreSQL regression tests are in
 `python/tests/test_postgres_reliability_matrix.py`. They require
 `COHORT_TEST_DATABASE_URL` and are skipped when that variable is absent.
 
+## Idempotency authorization invariant
+
+The commit idempotency transaction must authorize the caller against the durable
+branch owner before reading a cached response. This check runs after the
+transaction acquires its database lock, so a matching idempotency key cannot
+be used by another agent to retrieve a stored commit result. The check must
+continue to allow the owning agent to retry after the branch status becomes
+merged; the original response is still returned only after ownership passes.
+
+Regression coverage: `test_idempotent_commit_replay_does_not_bypass_agent_ownership`
+in `python/tests/test_api_idempotent_commit.py`.
+
 ## Operational boundaries to preserve
 
 - The hosted API currently requires a single application instance. Do not
