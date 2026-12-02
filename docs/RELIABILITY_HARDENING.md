@@ -44,10 +44,16 @@ The audit covers:
 | Area | Required invariant | Existing evidence | Additional regression coverage |
 | --- | --- | --- | --- |
 | Tenant isolation | One organization cannot read or mutate another organization's workspace, branches, leases, tasks, events, or idempotency records. | `test_postgres_live_integration.py`, `test_postgres_tenant_isolation.py`, schema-qualified SQL translation tests. | Same task idempotency key is independent across two organization schemas. |
-| Atomicity | A failed guard or database operation cannot leave a partial commit, task completion, branch status, or idempotency response. | `test_api_idempotent_commit.py`, `test_fencing_atomicity.py`, PostgreSQL task coordination tests. | Continue testing failure injection at each write boundary and verify persisted state after reconnect. |
+| Atomicity | A failed guard or database operation cannot leave a partial commit, task completion, branch status, or idempotency response. | `test_api_idempotent_commit.py`, `test_fencing_atomicity.py`, PostgreSQL task coordination tests. | SQLite failure injection after object persistence, after event persistence, and during idempotency-row insertion; verify rollback in the live instance and after reopening the database. |
 | Fencing | Expired or superseded lease/task owners cannot publish writes or complete tasks. | `test_persistence_fencing_token.py`, `test_persistence_lease_handoff.py`, `test_postgres_task_coordination.py`. | Concurrent PostgreSQL lease acquisition followed by stale-writer rejection. |
 | Idempotency | Repeating the same logical request returns the original result; reusing a key for a different request is rejected. | `test_idempotency.py`, `test_api_idempotent_commit.py`, `test_postgres_task_coordination.py`. | Verify same key is isolated by organization schema. |
 | Concurrency | Independent clients cannot both acquire one lease or publish incompatible commits from the same base. | `test_persistence_multiprocess_leases.py`, `test_postgres_task_coordination.py`, `test_postgres_live_integration.py`. | Concurrent lease race using independent PostgreSQL connections. |
+
+Failure-injection coverage for SQLite transaction boundaries is in
+`python/tests/test_transaction_failure_atomicity.py`. It forces failures after
+objects are written, after events are written, and while the idempotency record
+is inserted, then verifies the live workspace and a reopened connection both
+see only the last committed state.
 
 The new PostgreSQL regression tests are in
 `python/tests/test_postgres_reliability_matrix.py`. They require
