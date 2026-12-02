@@ -76,6 +76,32 @@ merged; the original response is still returned only after ownership passes.
 Regression coverage: `test_idempotent_commit_replay_does_not_bypass_agent_ownership`
 in `python/tests/test_api_idempotent_commit.py`.
 
+## Conflict granularity contract
+
+Cohort merges JSON objects recursively, so concurrent changes to different
+fields under the same root key can be combined. Conflicts are reported at the
+smallest divergent JSON object path rather than automatically at the root key.
+Root-level conflict names remain unchanged for API compatibility; nested paths
+use RFC 6901 JSON Pointer escaping (`~1` for `/` and `~0` for `~`).
+
+The merge remains deliberately conservative:
+
+- JSON objects are recursively mergeable.
+- Arrays are atomic. Concurrent divergent edits to the same array conflict;
+  Cohort does not infer element identity, reorder entries, or merge by index.
+- Scalars are atomic.
+- Delete-versus-modify, null-versus-delete, and object-versus-scalar changes
+  conflict rather than being guessed.
+- A resolver receives the exact conflicting path. Its decision is applied to
+  that path and recorded so replay reproduces the same state.
+- This is JSON state merging, not Git file/hunk merging. Cohort does not claim
+  to resolve concurrent edits to source files or arbitrary text documents.
+
+Regression coverage for path escaping, nested deletion versus explicit null,
+and object/scalar replacement lives in `python/tests/test_workspace.py`.
+These tests complement the existing disjoint nested-field merge, same-leaf
+conflict, and atomic-array tests.
+
 ## Operational boundaries to preserve
 
 - The hosted API remains single-instance until the complete REST/MCP request
@@ -100,8 +126,9 @@ in `python/tests/test_api_idempotent_commit.py`.
 - Fencing protects writes that pass through Cohort's validated commit boundary.
   External databases, filesystems, cloud APIs, and deployment systems must
   enforce their own authorization/fencing if they accept work outside Cohort.
-- Conflict detection is key-granular. It does not perform semantic merges or
-  guarantee that an explicit resolver chooses a correct business value.
+- Conflict detection is recursive for JSON objects but conservative for arrays
+  and scalar values. It does not perform semantic merges or guarantee that an
+  explicit resolver chooses a correct business value.
 
 ## Change procedure
 
