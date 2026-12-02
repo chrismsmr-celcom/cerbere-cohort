@@ -296,3 +296,55 @@ def test_api_commit_returns_cas_mismatch_code(tmp_path, monkeypatch):
     assert result["error_code"] == "cas_mismatch"
     assert store.head.data["task"] == "human-write"
     store.close()
+
+
+
+def test_api_branch_refresh_reloads_workspace_and_registry_in_one_transaction(
+    tmp_path, monkeypatch
+):
+    db_path = tmp_path / "cross-connection-refresh.db"
+    first = PersistentWorkspace(db_path)
+    _ensure_api_test_schema(first)
+    second = PersistentWorkspace(db_path)
+
+    # A second independent connection publishes both the workspace snapshot
+    # and its branch row before the API process refreshes its local objects.
+    second.seed({"deployment/status": "published"})
+    branch = second.create_branch("agent-a", "cross-worker")
+    branch.set("deployment/status", "candidate")
+    second._conn.execute(
+        """INSERT INTO api_branches
+            (branch_id, agent_id, branch_name, base_version, current_data_json,
+             intents_json, fencing_tokens_json, status, conflicting_keys_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (
+            "branch-cross-worker", "agent-a", branch.name, branch.base_version,
+            json.dumps(branch.current_data, sort_keys=True),
+            json.dumps(branch.intents, sort_keys=True),
+            json.dumps(branch.fencing_tokens, sort_keys=True),
+            "open", "[]", "2026-12-02T00:00:00+00:00",
+        ),
+    )
+    second._conn.commit()
+
+    monkeypatch.setattr(api, "workspace", first)
+    monkeypatch.setattr(api, "_branches", {})
+    original_restore = api._restore_api_branches
+    observed_transaction = []
+
+    def assert_transaction_and_restore(**kwargs):
+        observed_transaction.append(first._conn.in_transaction)
+        return original_restore(**kwargs)
+
+    monkeypatch.setattr(api, "_restore_api_branches", assert_transaction_and_restore)
+    try:
+        api._refresh_api_branches()
+
+        assert observed_transaction == [True]
+        assert first.head.data["deployment/status"] == "published"
+        restored = api._branches["branch-cross-worker"]
+        assert restored["branch"].get("deployment/status") == "candidate"
+        assert restored["status"] == "open"
+    finally:
+        first.close()
+        second.close()

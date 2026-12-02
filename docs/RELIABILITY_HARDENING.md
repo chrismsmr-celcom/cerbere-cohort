@@ -24,10 +24,11 @@ The audit covers:
 - Memberships and agent credentials live in the shared `public` application
   schema. Workspace state, branch records, leases, task records, task events,
   and idempotency records are routed to the organization schema.
-- PostgreSQL mutations use `BEGIN IMMEDIATE` through the adapter. The adapter
-  acquires a transaction-scoped advisory lock for the organization schema,
-  reloads persisted state after acquiring the lock, then commits the journal,
-  objects, and related metadata together.
+- PostgreSQL mutations and REST branch-registry refreshes use `BEGIN IMMEDIATE`
+  through the adapter. The adapter acquires a transaction-scoped advisory lock
+  for the organization schema. A REST refresh reloads the event journal and
+  branch rows inside that same transaction, so a worker cannot combine a
+  workspace snapshot from one commit with a branch registry from another.
 - Task-bound branch commits complete the task in the same database transaction
   as the workspace commit. A failed task-fencing check must roll back the
   workspace publication.
@@ -47,7 +48,7 @@ The audit covers:
 | Atomicity | A failed guard or database operation cannot leave a partial commit, task completion, branch status, or idempotency response. | `test_api_idempotent_commit.py`, `test_fencing_atomicity.py`, PostgreSQL task coordination tests. | SQLite failure injection after object persistence, after event persistence, and during idempotency-row insertion; verify rollback in the live instance and after reopening the database. |
 | Fencing | Expired or superseded lease/task owners cannot publish writes or complete tasks. | `test_persistence_fencing_token.py`, `test_persistence_lease_handoff.py`, `test_postgres_task_coordination.py`. | Concurrent PostgreSQL lease acquisition followed by stale-writer rejection. |
 | Idempotency | Repeating the same logical request returns the original result; reusing a key for a different request is rejected, including concurrent requests from independent connections. | `test_idempotency.py`, `test_api_idempotent_commit.py`, `test_postgres_task_coordination.py`. | SQLite and PostgreSQL same-key races prove one execution and one durable response; conflicting request hashes produce one winner and one conflict. |
-| Concurrency | Independent clients cannot both acquire one lease or publish incompatible commits from the same base. | `test_persistence_multiprocess_leases.py`, `test_postgres_task_coordination.py`, `test_postgres_live_integration.py`. | Concurrent lease race using independent PostgreSQL connections. |
+| Concurrency | Independent clients cannot both acquire one lease or publish incompatible commits from the same base; REST refresh reads workspace and branch registry from one serialized database view. | `test_persistence_multiprocess_leases.py`, `test_postgres_task_coordination.py`, `test_postgres_live_integration.py`. | Independent-connection REST refresh verifies the workspace journal and branch row are loaded within one transaction; PostgreSQL advisory lock serializes the same path across workers. |
 
 Cross-connection idempotency race coverage is in `python/tests/test_idempotency_concurrency.py`\nand `test_postgres_reliability_matrix.py`. The tests synchronize independent\nclients at the request boundary and verify a single operation execution and a\nsingle durable idempotency row.\n\nFailure-injection coverage for SQLite transaction boundaries is in
 `python/tests/test_transaction_failure_atomicity.py`. It forces failures after
