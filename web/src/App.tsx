@@ -258,7 +258,7 @@ function SplitAuthScreen({ mode, email, busy, sent, message, onEmailChange, onSu
         <div className="auth-art-copy">
           <a className="auth-art-brand" href="/" aria-label="Cohort home">
             <img src={cohortLogo} alt="" width="30" height="30" />
-            <span>cohort</span><small>by Cerbère</small>
+            <span>cohort</span><small>by Cerbere</small>
           </a>
           <div className="auth-art-kicker"><span /> MULTI-AGENT COORDINATION INFRASTRUCTURE</div>
           <h2>Independent agents.<br /><em>One coordinated</em> system.</h2>
@@ -287,7 +287,7 @@ function SplitAuthScreen({ mode, email, busy, sent, message, onEmailChange, onSu
           </div>
           <p className="coord-caption">FENCING TOKENS PREVENT STALE WORKERS FROM OVERWRITING NEWER STATE</p>
         </div>
-        <div className="auth-art-footer"><span>COHORT BY CERBÈRE</span><span>BUILD WITH CONTROL.</span></div>
+        <div className="auth-art-footer"><span>COHORT BY CERBERE</span><span>BUILD WITH CONTROL.</span></div>
       </aside>
     </main>
   );
