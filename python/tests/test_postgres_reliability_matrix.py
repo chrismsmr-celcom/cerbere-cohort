@@ -4,6 +4,7 @@ These tests use independent database connections to exercise the same boundaries
 used by separate API/MCP workers. They run in CI when COHORT_TEST_DATABASE_URL
 is configured.
 """
+import multiprocessing
 import os
 import threading
 from uuid import uuid4
@@ -161,3 +162,79 @@ def test_independent_postgres_clients_execute_same_idempotency_request_once():
     finally:
         first.close()
         second.close()
+
+
+
+def _acquire_postgres_lease_from_process(database_url, organization_id, agent_id, barrier, results):
+    from cerbere_cohort import LeaseError
+    from cerbere_cohort.postgres import PostgresPersistentWorkspace
+
+    workspace = PostgresPersistentWorkspace(
+        database_url, require_leases=True, organization_id=organization_id
+    )
+    try:
+        # Each child owns a fresh connection and runtime, as separate API workers do.
+        barrier.wait(timeout=20)
+        try:
+            lease = workspace.acquire_lease(
+                agent_id, "deployments/multi-process", duration_seconds=60
+            )
+            results.put((agent_id, "acquired", lease.fencing_token))
+        except LeaseError as exc:
+            results.put((agent_id, exc.code, None))
+    finally:
+        workspace.close()
+
+
+def test_postgres_lease_exclusivity_holds_across_independent_os_processes():
+    from cerbere_cohort.postgres import PostgresPersistentWorkspace
+
+    organization_id = str(uuid4())
+    # Initialize the tenant schema before spawning workers so the test isolates
+    # transaction coordination rather than racing schema bootstrap.
+    initialized = PostgresPersistentWorkspace(
+        DATABASE_URL, require_leases=True, organization_id=organization_id
+    )
+    initialized.close()
+
+    ctx = multiprocessing.get_context("spawn")
+    barrier = ctx.Barrier(2)
+    results = ctx.Queue()
+    workers = [
+        ctx.Process(
+            target=_acquire_postgres_lease_from_process,
+            args=(DATABASE_URL, organization_id, agent_id, barrier, results),
+        )
+        for agent_id in ("agent-a", "agent-b")
+    ]
+
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join(timeout=45)
+
+    try:
+        for worker in workers:
+            assert not worker.is_alive(), "PostgreSQL lease worker did not finish"
+            assert worker.exitcode == 0
+
+        outcomes = [results.get(timeout=5) for _ in workers]
+        assert sum(item[1] == "acquired" for item in outcomes) == 1
+        assert sum(item[1] == "lease_held" for item in outcomes) == 1
+
+        verifier = PostgresPersistentWorkspace(
+            DATABASE_URL, require_leases=True, organization_id=organization_id
+        )
+        try:
+            leases = verifier._workspace._lease_manager.get_active_leases()
+            assert len(leases) == 1
+            assert leases["deployments/multi-process"].agent_id in {"agent-a", "agent-b"}
+        finally:
+            verifier.close()
+    finally:
+        for worker in workers:
+            if worker.is_alive():
+                worker.terminate()
+                worker.join(timeout=5)
+        results.close()
+        results.join_thread()

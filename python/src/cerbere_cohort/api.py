@@ -1076,21 +1076,31 @@ def register_telemetry_installation(body: TelemetryInstall):
 
 @app.get("/api/overview")
 def overview(context: dict[str, Any] = Depends(require_workspace_read_access)):
-    events = workspace.get_events()
-    leases = workspace._workspace._lease_manager.get_active_leases()
-    successful = sum(e.action == "workspace.commit" for e in events)
-    conflicts = sum(e.action == "coordination.conflict" for e in events)
-    return {
-        "head": workspace.head.version_id,
-        "key_count": len(workspace.head.entries),
-        "snapshot_count": workspace.get_snapshot_count(),
-        "event_count": workspace.get_event_count(),
-        "active_lease_count": len(leases),
-        "commit_count": successful,
-        "conflict_count": conflicts,
-        "branches": len(_branches),
-        "sample_data": False,
-    }
+    def collect_overview():
+        # Keep the journal, leases, and durable branch registry on one current
+        # database view instead of reporting a stale process-local cache.
+        if DATABASE_URL:
+            _restore_api_branches(clear=True, commit=False)
+        events = workspace.get_events()
+        leases = workspace._workspace._lease_manager.get_active_leases()
+        successful = sum(e.action == "workspace.commit" for e in events)
+        conflicts = sum(e.action == "coordination.conflict" for e in events)
+        return {
+            "head": workspace.head.version_id,
+            "key_count": len(workspace.head.entries),
+            "snapshot_count": workspace.get_snapshot_count(),
+            "event_count": workspace.get_event_count(),
+            "active_lease_count": len(leases),
+            "commit_count": successful,
+            "conflict_count": conflicts,
+            "branches": len(_branches),
+            "sample_data": False,
+        }
+
+    with _lock:
+        # _mutate reloads the journal after acquiring the PostgreSQL advisory
+        # transaction lock, then holds it while the overview is assembled.
+        return workspace._mutate(collect_overview) if DATABASE_URL else collect_overview()
 
 
 @app.get("/api/branches")
