@@ -1,0 +1,56 @@
+/* ==========================================================================
+   Cohort — couche de polish. À importer EN DERNIER, après landing-refine.css.
+   1. grain  2. carrousel de logos  3. section « Why Cohort exists »
+   ========================================================================== */
+
+/* 1. Grain ------------------------------------------------------------------
+   Cause : landing-refine.css règle --grain à .3, en fusion normale, par-dessus
+   tout le contenu (position fixed, z-index 3). Ce voile de points clairs est
+   donc visible sur le texte et les cartes. On garde la même texture, 6 fois
+   plus discrète. Monter jusqu'à .08 si tu en veux un peu plus. */
+.cohort-site{--grain:.05}
+@media (prefers-contrast:more){.cohort-site::after{display:none}}
+
+/* 2. Carrousel de logos ------------------------------------------------------ */
+.cohort-site .co-car{position:relative;width:min(1060px,100%);margin:22px auto 0}
+.cohort-site .co-car-controls{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}
+.cohort-site .co-car-controls button{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--m-line-strong,rgba(255,255,255,.18));border-radius:50%;background:transparent;color:var(--m-text,#ededee);transition:background .2s,opacity .2s}
+.cohort-site .co-car-controls button:hover:not(:disabled){background:rgba(255,255,255,.07)}
+.cohort-site .co-car-controls button:disabled{opacity:.3;cursor:default}
+.cohort-site .co-car-viewport{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.cohort-site .co-car-viewport::-webkit-scrollbar{display:none}
+.cohort-site .co-car-track{display:flex;gap:12px;margin:0;padding:2px;list-style:none}
+.cohort-site .co-car-item{flex:0 0 calc((100% - 48px) / 5);scroll-snap-align:start;min-width:0}
+.cohort-site .co-car-tile{height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px;border:1px solid var(--m-line,rgba(255,255,255,.09));border-radius:8px;background:linear-gradient(180deg,var(--m-raised,#18181b),var(--m-surface,#111113));text-align:center;transition:border-color .2s}
+.cohort-site a.co-car-tile:hover,.cohort-site a.co-car-tile:focus-visible{border-color:var(--m-line-strong,rgba(255,255,255,.18))}
+.cohort-site .co-car-logo{width:36px;height:36px;margin-bottom:6px;display:grid;place-items:center}
+.cohort-site .co-car-logo img{width:100%;height:100%;object-fit:contain;filter:none}
+.cohort-site .co-car-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--m-text,#ededee);font-size:13px;font-weight:600}
+.cohort-site .co-car-kind{color:var(--m-muted,#8c8c92);font-size:12px}
+@media(max-width:900px){.cohort-site .co-car-item{flex-basis:calc((100% - 24px) / 3)}}
+@media(max-width:560px){.cohort-site .co-car-item{flex-basis:calc((100% - 12px) / 2)}}
+
+/* 3. Section « Why Cohort exists » ------------------------------------------- */
+.cohort-site .co-why{border-top:1px solid var(--m-line,rgba(255,255,255,.09));border-bottom:1px solid var(--m-line,rgba(255,255,255,.09));background:#0d0d0f}
+.cohort-site .co-why-head h2{margin-top:14px;font-size:clamp(26px,3.4vw,40px);font-weight:600;letter-spacing:-.04em}
+.cohort-site .co-why-quote{max-width:42rem;margin:40px 0 0;padding:2px 0 2px 28px;border-left:1px solid var(--m-line-strong,rgba(255,255,255,.18))}
+.cohort-site .co-why-quote p{color:var(--m-text,#ededee);font-size:clamp(19px,2.3vw,26px);font-weight:500;line-height:1.4;letter-spacing:-.025em}
+.cohort-site .co-why-quote p+p{margin-top:18px;color:var(--m-muted,#8c8c92)}
+.cohort-site .co-why-block{margin-top:72px}
+.cohort-site .co-why-block h3{font-size:20px;font-weight:600;letter-spacing:-.03em}
+.cohort-site .co-why-lead{max-width:56ch;margin-top:8px;font-size:14px}
+.cohort-site .co-pillars{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:28px 0 0;border-top:1px solid var(--m-line,rgba(255,255,255,.09))}
+.cohort-site .co-pillars>div{padding:18px 0;border-bottom:1px solid var(--m-line,rgba(255,255,255,.09))}
+.cohort-site .co-pillars>div:last-child{grid-column:1 / -1}
+.cohort-site .co-pillars dt{color:var(--m-text,#ededee);font-size:15px;font-weight:600}
+.cohort-site .co-pillars dd{max-width:52ch;margin:4px 0 0;color:var(--m-muted,#8c8c92);font-size:13px;line-height:1.65}
+.cohort-site .co-reports{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}
+.cohort-site .co-reports article{display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:22px;border:1px solid var(--m-line,rgba(255,255,255,.09));border-radius:8px;background:linear-gradient(180deg,var(--m-raised,#18181b),var(--m-surface,#111113))}
+.cohort-site .co-reports p{color:var(--m-text,#ededee);font-size:14px;line-height:1.7}
+.cohort-site .co-reports a{display:inline-flex;align-items:center;gap:5px;color:var(--m-muted,#8c8c92);font-size:12px;transition:color .2s}
+.cohort-site .co-reports a:hover{color:var(--m-text,#ededee)}
+@media(max-width:800px){
+  .cohort-site .co-pillars,.cohort-site .co-reports{grid-template-columns:1fr}
+  .cohort-site .co-why-quote{padding-left:18px}
+  .cohort-site .co-why-block{margin-top:56px}
+}
