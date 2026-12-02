@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Cohort — couche de finition de la landing
+   À importer APRÈS landing.css :  import "./landing-refine.css";
+   Contenu : police · échelle typographique · contraste · grain ·
+   wordmark animé au scroll · petits correctifs.
+   Tout est préfixé .cohort-site pour passer devant les couches précédentes
+   sans ajouter de !important.
+   ========================================================================== */
+
+/* 1. Police -----------------------------------------------------------------
+   npm i @fontsource-variable/geist @fontsource-variable/geist-mono
+   Sans ces paquets, la pile retombe sur Manrope puis system-ui : rien ne casse. */
+.cohort-site{
+  --lf-sans:"Geist Variable","Geist","Manrope Variable",Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --lf-mono:"Geist Mono Variable","Geist Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --m-dim:#7e7e85;            /* était #5d5d63 (≈ 3:1) ; ≈ 4,9:1 sur #0a0a0b */
+  --grain:.3;                 /* intensité du grain : 0 = aucun, .5 = très marqué */
+  font-family:var(--lf-sans);
+  font-size:14px;
+  line-height:1.62;
+  font-optical-sizing:auto;
+}
+
+/* Étiquettes techniques : une seule police mono, 11 px minimum (elles étaient à 8-10 px) */
+.cohort-site :is(
+  .co-eyebrow,.co-kicker,.co-product-top,.co-product-caption,.co-integrations-bar>p,
+  .co-lane-label,.co-event small,.co-log-row>span,.co-demo-foot,.co-live,.co-node-state,
+  .co-connect-pills span,.co-price-panel>span,.co-footer-links b,.co-collision-top,
+  .co-collision-agent b,.co-flow-step>span,.co-cap-card>span,.co-flow-step>code,code
+){
+  font-family:var(--lf-mono);
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:.06em;       /* était .10 à .18em */
+}
+.cohort-site code{letter-spacing:0}
+
+/* 2. Échelle typographique ---------------------------------------------------
+   Titres nettement plus petits ; micro-textes remontés à 12 px. */
+.cohort-site .co-hero h1{
+  margin-top:22px;
+  font-size:clamp(34px,5.2vw,62px);
+  font-weight:600;
+  line-height:1.06;
+  letter-spacing:-.045em;
+}
+.cohort-site :is(.co-section-heading h2,.co-story-intro h2,.co-trust-grid h2,.co-pricing-card h2,.co-final-cta h2){
+  font-size:clamp(26px,3.4vw,40px);
+  font-weight:600;
+  line-height:1.12;
+  letter-spacing:-.04em;
+}
+.cohort-site :is(h1,h2,h3){text-wrap:balance}
+.cohort-site p{text-wrap:pretty}
+
+.cohort-site .co-hero-copy>p{font-size:clamp(14.5px,1.4vw,16px);max-width:56ch}
+.cohort-site :is(.co-section-heading>p,.co-trust-grid>div>p,.co-pricing-card>div:first-child>p,.co-story-intro p,.co-final-cta p){
+  font-size:14px;line-height:1.7;
+}
+.cohort-site .co-section-heading>p{max-width:58ch}
+.cohort-site :is(.co-flow-step>p,.co-cap-card p,.co-faq-list details p){font-size:13px;line-height:1.7}
+.cohort-site .co-faq-list summary{font-size:14px}
+
+.cohort-site .co-demo-header h3{font-size:16px}
+.cohort-site .co-architecture-head h3{font-size:17px}
+.cohort-site .co-protocol-panel h3{font-size:16px}
+.cohort-site .co-cap-card h3{font-size:15px}
+
+/* titres d'éléments : 13 px */
+.cohort-site :is(
+  .co-event b,.co-log-row b,.co-agent-node b,.co-data-node b,.co-architecture-detail b,
+  .co-trust-list b,.co-collision-agent span,.co-collision-write b,.co-protocols b,
+  .co-architecture-tabs button,.co-framework-logos a,.co-flow-step>b,.co-footer-brand>a:last-child
+){font-size:13px}
+
+/* notes et légendes : 12 px */
+.cohort-site :is(
+  .co-event span,.co-log-row small,.co-event-log>p,.co-demo-header p,.co-agent-node small,
+  .co-data-node small,.co-core-node small,.co-architecture-detail span,.co-trust-list small,
+  .co-collision-agent small,.co-collision-write small,.co-collision-caption,.co-protocols small,
+  .co-footer-bottom,.co-hero-meta,.co-logo-note,.co-core-pills span,.co-agent-logos a span,
+  .co-footer-brand p,.co-footer-links a,.co-protocol-panel p,.co-price-panel li,
+  .co-stack-card span,.co-price-panel>strong small
+){font-size:12px}
+
+/* navigation et boutons */
+.cohort-site .cs-brand{font-size:23px;font-weight:700;letter-spacing:-.05em}
+.cohort-site :is(.cs-links a,.cs-login){font-size:13px;font-weight:500}
+.cohort-site :is(.co-button,.cs-button){font-size:13px;font-weight:600;letter-spacing:-.005em}
+
+/* 3. Grain -------------------------------------------------------------------
+   L'ancien grain utilisait mix-blend-mode: overlay, qui ne laisse presque rien
+   sur un fond quasi noir. Ici : points clairs semi-transparents en fusion
+   normale, donc visibles sur le noir. Réglage : --grain (plus haut). */
+.cohort-site::after{
+  position:fixed;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  mix-blend-mode:normal;
+  opacity:var(--grain,.3);
+  background-repeat:repeat;
+  background-size:180px 180px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.6 0 0 0 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+@media (prefers-contrast:more){.cohort-site::after{display:none}}
+
+/* 4. Wordmark animé au scroll ------------------------------------------------
+   --p (0 → 1) est écrit par ScrollWordmark.tsx selon la position du bloc dans
+   la fenêtre. Chaque lettre dérive son avancement --e de --p avec un décalage.
+   À l'entrée : les lettres montent depuis un masque, la graisse passe de 260 à
+   820, l'approche se resserre et un reflet métallique traverse chaque lettre.
+   Au survol : la lettre sous le curseur se soulève et s'éclaircit.
+   Sans JavaScript, --p reste à 1 : le wordmark est affiché tel quel. */
+.cohort-site .co-wm{
+  --p:1;
+  display:block;
+  position:relative;
+  overflow:hidden;
+  width:100%;
+  margin-top:clamp(12px,3vw,40px);
+  text-align:center;
+  color:inherit;
+  cursor:pointer;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.cohort-site .co-wm:focus-visible{outline-offset:-4px}
+.cohort-site .co-wm-line{
+  display:flex;
+  justify-content:center;
+  white-space:nowrap;
+  padding:.05em 0 .03em;
+  font-family:var(--lf-sans);
+  font-size:clamp(72px,26vw,380px);
+  font-weight:calc(260 + var(--p) * 560);
+  letter-spacing:calc(.03em - var(--p) * .10em);
+  line-height:.9;
+}
+.cohort-site .co-wm-letter{
+  --e:clamp(0, calc(var(--p) * 2.1 - var(--i, 0) * .16), 1);
+  --h:0;
+  display:inline-block;
+  transform:translateY(calc((1 - var(--e)) * 108%));
+  translate:0 calc(var(--h) * -4%);
+  opacity:calc(.15 + var(--e) * .85);
+  filter:brightness(calc(.8 + var(--h) * .45));
+  background-image:
+    linear-gradient(100deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%),
+    linear-gradient(180deg,#f1f1f3 0%,#b6b6bc 46%,#6f6f76 54%,#c4c4ca 100%);
+  background-size:260% 100%,100% 100%;
+  background-repeat:no-repeat;
+  background-position:calc(100% - var(--e) * 100%) 0,0 0;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  color:transparent;
+  will-change:transform;
+  transition:translate .25s cubic-bezier(.16,1,.3,1),filter .25s ease;
+}
+@media (prefers-reduced-motion:reduce){
+  .cohort-site .co-wm-letter{--e:1}
+}
+
+/* 5. Détails ------------------------------------------------------------------ */
+/* les ancres ne passent plus sous la barre de navigation collante (76 px) */
+.cohort-site section[id]{scroll-margin-top:84px}
+@media (prefers-reduced-motion:no-preference){
+  html:has(.cohort-site){scroll-behavior:smooth}
+}
