@@ -7,7 +7,11 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 ### Security
 - Enforce branch ownership inside the idempotency transaction before returning cached commit responses, preventing cross-agent replay from disclosing another agent's commit result.
 
+### Fixed
+- Reload the REST workspace journal and durable branch registry inside one database transaction, preventing cross-worker refreshes from combining snapshots and branch rows from different commits.
+
 ### Added
+- Independent-connection regression proving REST branch refresh reloads workspace state and branch metadata atomically.
 - Regression test proving a different agent cannot replay an owner's committed branch response.
 - Failure-injection tests proving object writes, event journal writes, workspace commits, and idempotency records roll back together when persistence fails.
 - SQLite and PostgreSQL cross-connection idempotency race tests proving identical concurrent requests execute once and conflicting payloads cannot both win.
