@@ -203,7 +203,7 @@ function AuthScreen({ title, subtitle, message, children }: { title: string; sub
         {children}
         {message && <p role={message.tone === "error" ? "alert" : "status"} className={`notice ${message.tone === "error" ? "err" : ""}`}>{message.text}</p>}
       </section>
-      <small className="muted" style={{ position: "relative", zIndex: 1 }}>Cohort by Cerbère · Coordination for AI agents</small>
+      <small className="muted" style={{ position: "relative", zIndex: 1 }}>Cohort by Cerbere · Coordination for AI agents</small>
     </main>
   );
 }
@@ -405,7 +405,7 @@ function OnboardingScreen({ initialName, email, busy, message, onSubmit, onSignO
         </form>
         <button className="btn btn-secondary btn-block" onClick={onSignOut}>Sign out</button>
       </section>
-      <small className="muted" style={{ position: "relative", zIndex: 1 }}>Cohort by Cerbère · Coordination for AI agents</small>
+      <small className="muted" style={{ position: "relative", zIndex: 1 }}>Cohort by Cerbere · Coordination for AI agents</small>
     </main>
   );
 }
