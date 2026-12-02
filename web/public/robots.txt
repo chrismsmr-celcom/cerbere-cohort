@@ -1,0 +1,8 @@
+# Cohort public website
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /oauth/
+Disallow: /auth/
+
+Sitemap: https://cohort.cerbereag.site/sitemap.xml
