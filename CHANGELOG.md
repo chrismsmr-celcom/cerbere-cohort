@@ -13,6 +13,7 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 
 ### Added
 - PostgreSQL concurrency tests for simultaneous REST/MCP writes to one branch, proving disjoint updates are not lost.
+- Regression tests for escaped nested JSON conflict paths, null-versus-delete, and object/scalar replacement boundaries.
 - PostgreSQL concurrency test for simultaneous REST/MCP commits to the same key, proving one commit wins and the other receives an explicit conflict.
 - PostgreSQL multi-process lease race proving two independent OS processes cannot both acquire the same tenant resource.
 - Independent-connection regression proving REST branch refresh reloads workspace state and branch metadata atomically.
