@@ -2,7 +2,17 @@
 
 All notable changes to Cohort are documented here. The project follows Semantic Versioning; while the major version is 0, minor releases may contain breaking changes.
 
-## [Unreleased]\n\n### Added\n- PostgreSQL reliability regressions for cross-organization task/idempotency isolation and concurrent resource-lease fencing.\n- Reliability hardening acceptance matrix covering tenant isolation, atomicity, fencing, idempotency, and concurrency.\n\n### Documentation\n- Added the reliability hardening guide and linked it from the README.\n- Corrected repository links and clone instructions to use the current `cohort` repository name.\n\n## [0.1.1] - 2026-11-24
+## [Unreleased]
+
+### Added
+- PostgreSQL reliability regressions for cross-organization task/idempotency isolation and concurrent resource-lease fencing.
+- Reliability hardening acceptance matrix covering tenant isolation, atomicity, fencing, idempotency, and concurrency.
+
+### Documentation
+- Added the reliability hardening guide and linked it from the README.
+- Corrected repository links and clone instructions to use the current `cohort` repository name.
+
+## [0.1.1] - 2026-11-24
 
 ### Added
 - Agent credential management in workspace settings.
