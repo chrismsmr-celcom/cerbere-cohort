@@ -9,6 +9,7 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 
 ### Added
 - Regression test proving a different agent cannot replay an owner's committed branch response.
+- Failure-injection tests proving object writes, event journal writes, workspace commits, and idempotency records roll back together when persistence fails.
 
 ### Fixed
 - Bound the hosted API's per-process tenant runtime cache, pin active request runtimes, close evicted idle PostgreSQL connections, and return HTTP 503 when all runtime slots are active.
