@@ -1,0 +1,99 @@
+/* ==========================================================================
+   Cohort app — même langage que la landing : graphite, argent, sans violet.
+   Importé juste après app.css. Il redéfinit les variables (donc tout le
+   dashboard suit) puis ajoute quelques animations discrètes.
+   ========================================================================== */
+
+/* 1. Variables ---------------------------------------------------------------
+   Les deux thèmes déclarent exactement les mêmes variables, pour qu'aucune
+   valeur de l'ancien thème ne passe à travers. */
+:root,:root[data-theme="light"]{
+  --bg:#f5f5f6;--card:#fff;--line:#e4e4e7;--ink:#0a0a0b;--ink2:#27272a;--muted:#66666d;--faint:#94949b;--hover:#f0f0f2;
+  --accent:#18181b;--accent-h:#000;--accent-soft:#ededef;--on-accent:#fff;
+  --grid:rgba(10,10,11,.045);--dots:rgba(10,10,11,.08);--shadow:0 8px 24px rgba(10,10,11,.08);
+}
+:root[data-theme="dark"]{
+  --bg:#0a0a0b;--card:#111113;--line:#222226;--ink:#ededee;--ink2:#d4d4d8;--muted:#8c8c92;--faint:#77777d;--hover:#18181b;
+  --accent:#e4e4e7;--accent-h:#fff;--accent-soft:rgba(255,255,255,.07);--on-accent:#0a0a0b;
+  --grid:rgba(255,255,255,.04);--dots:rgba(255,255,255,.07);--shadow:0 12px 32px rgba(0,0,0,.55);
+}
+::selection{background:var(--accent);color:var(--on-accent)}
+
+/* 2. Fond et barre latérale ----------------------------------------------------- */
+.app{background-image:radial-gradient(var(--dots) .8px,transparent .8px)}
+.side,:root[data-theme="dark"] .side{background:var(--card)}
+.nav-item{position:relative}
+.nav-item[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--accent);animation:barIn .3s var(--ease) both}
+.org-profile-icon,.org-profile-logo{background:var(--hover);border-color:var(--line);color:var(--muted)}
+
+/* 3. Boutons : métal en sombre, encre pleine en clair ------------------------------ */
+.btn-primary{position:relative;overflow:hidden}
+.btn-primary::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);transition:transform .6s var(--ease)}
+.btn-primary:hover:not(:disabled)::after{transform:translateX(120%)}
+:root[data-theme="dark"] .btn-primary{background:linear-gradient(180deg,#e7e7ea,#b4b4b9 48%,#8d8d93 52%,#c9c9cd);border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px rgba(255,255,255,.8),0 6px 18px rgba(0,0,0,.45)}
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled){background:linear-gradient(180deg,#f2f2f4,#c4c4c9 48%,#9a9aa0 52%,#d8d8dc)}
+
+/* 4. Cartes et mouvement ------------------------------------------------------------ */
+:root[data-theme="dark"] .card{box-shadow:inset 0 1px rgba(255,255,255,.05)}
+.card{transition:border-color .2s var(--ease)}
+.card:has(>.metric):hover{border-color:var(--faint)}
+.page .grid>*,.page>.card{animation:rise .5s var(--ease) both}
+.page .grid>*:nth-child(2){animation-delay:.05s}.page .grid>*:nth-child(3){animation-delay:.1s}
+.page .grid>*:nth-child(4){animation-delay:.15s}.page .grid>*:nth-child(5){animation-delay:.2s}
+.page .grid>*:nth-child(n+6){animation-delay:.25s}
+.live.on i{animation:livePing 2s ease-out infinite}
+
+/* 5. Connexion ----------------------------------------------------------------------- */
+.split-auth-inner{animation:rise .6s var(--ease) both}
+.split-auth-form .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.auth-provider-disabled{grid-column:1/-1}
+.auth-eyebrow,.onboarding-step{color:var(--muted)!important}
+
+/* Panneau de droite : toujours graphite, quel que soit le thème */
+.auth-art-panel{background:#0a0a0b;color:#ededee}
+.auth-art-panel:before{opacity:.55;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(180deg,#000,transparent 90%)}
+.auth-art-panel:after{width:560px;height:560px;right:-200px;top:18%;background:radial-gradient(circle,rgba(255,255,255,.13),transparent 70%);filter:blur(50px);opacity:1}
+.auth-art-brand{color:#ededee}.auth-art-brand small{color:#8c8c92}
+.auth-art-kicker{color:#8c8c92}
+.auth-art-kicker span{background:#e4e4e7;box-shadow:0 0 12px rgba(255,255,255,.5)}
+.auth-art-copy h2{color:#ededee}
+.auth-art-copy h2 em{background:linear-gradient(115deg,#f4f4f5 0%,#9a9aa0 22%,#e4e4e7 42%,#6e6e74 64%,#d4d4d8 82%,#a1a1a6 100%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:metalShift 14s ease-in-out infinite}
+.auth-art-copy p{color:#8c8c92}
+.auth-art-footer{color:#8c8c92}
+.coord-visual{border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,#18181b,#111113);box-shadow:inset 0 1px rgba(255,255,255,.06),0 30px 80px rgba(0,0,0,.55)}
+.coord-agent{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);box-shadow:none}
+.coord-agent-a{animation:staleAgent 7s ease-in-out infinite}
+.coord-agent-b{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.3)}
+.coord-agent strong{color:#ededee}
+.coord-agent small,.coord-agent-label,.coord-caption,.coord-revision{color:#8c8c92}
+.coord-token{border:1px solid rgba(255,255,255,.25);background:transparent;color:#d4d4d8}
+.coord-agent-b .coord-token{border-color:#fff;background:#e4e4e7;color:#0a0a0b}
+.coord-link span{border:0;background:#a1a1aa;animation:hop 1.4s ease-in-out infinite}
+.coord-link span:nth-child(2){animation-delay:.2s}.coord-link span:nth-child(3){animation-delay:.4s}
+.coord-state{border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28)}
+.coord-state-head{border-color:rgba(255,255,255,.1);color:#8c8c92}
+.coord-state-dot{background:#e4e4e7;animation:livePing 2s ease-out infinite}
+.coord-state-row{color:#a1a1aa}
+.coord-state-row strong{color:#e4e4e7}
+.coord-state-row.coord-rejected{animation:rejectRow 7s ease-in-out infinite}
+.coord-state-row.coord-rejected strong{padding:1px 6px;border-radius:3px;background:#e4e4e7;color:#0a0a0b}
+
+/* 6. Pages d'information (terms, privacy, blog) ---------------------------------------- */
+.cohort-site.cs-info-page{background:var(--m-bg,#0a0a0b);color:var(--m-text,#ededee)}
+.cohort-site.cs-info-page .cs-info-card{border:1px solid var(--m-line,rgba(255,255,255,.09));border-radius:12px;background:linear-gradient(180deg,var(--m-raised,#18181b),var(--m-surface,#111113));box-shadow:inset 0 1px rgba(255,255,255,.06),0 30px 80px rgba(0,0,0,.5);animation:rise .6s var(--ease) both}
+.cohort-site.cs-info-page .cs-info-card h1{color:var(--m-text,#ededee);font-weight:600;letter-spacing:-.04em}
+.cohort-site.cs-info-page .cs-info-card p,.cohort-site.cs-info-page .cs-info-card>small{color:var(--m-muted,#8c8c92)}
+.cohort-site.cs-info-page .cs-info-card .cs-section-kicker{color:var(--m-muted,#8c8c92)}
+.cohort-site.cs-info-page .cs-info-back{color:var(--m-muted,#8c8c92);transition:color .2s}.cohort-site.cs-info-page .cs-info-back:hover{color:var(--m-text,#ededee)}
+
+/* 7. Animations ------------------------------------------------------------------------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes barIn{from{transform:scaleY(0)}to{transform:none}}
+@keyframes livePing{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}100%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}
+@keyframes metalShift{0%,100%{background-position:0% center}50%{background-position:100% center}}
+@keyframes hop{0%,100%{transform:scale(1);opacity:.45}50%{transform:scale(2);opacity:1}}
+@keyframes staleAgent{0%,45%{opacity:1}60%,90%{opacity:.5}100%{opacity:1}}
+@keyframes rejectRow{0%,55%{opacity:.35}62%{opacity:1;transform:translateX(-3px)}68%{transform:translateX(3px)}74%,100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .page .grid>*,.page>.card,.split-auth-inner,.cs-info-card{animation:none!important}
+}
