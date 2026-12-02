@@ -53,7 +53,7 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 - Reload durable workspace state for branch reads and handle legacy branch schemas atomically.
 
 ### Notes
-- Cohort remains in active development. Review the README for current capability boundaries and known limits.
+- Cohort remains in active development. Review the README for current capability boundaries and known limitations.
 
 [Unreleased]: https://github.com/chrismsmr-celcom/cohort/compare/v0.1.1...HEAD
 [0.1.1]: https://github.com/chrismsmr-celcom/cohort/releases/tag/v0.1.1
