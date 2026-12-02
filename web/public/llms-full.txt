@@ -1,0 +1,98 @@
+# Cohort — extended product reference
+
+## Product identity
+
+Name: Cohort
+Publisher: Cerbere
+Website: https://cohort.cerbereag.site/
+Repository: https://github.com/chrismsmr-celcom/cohort
+Category: Multi-agent coordination infrastructure / developer tools
+License: MIT (open-source core)
+Status: Public beta
+Contact: christopher-ag@cerbereag.site
+
+## Product summary
+
+Cohort is a coordination layer for AI agents that need to work on shared mutable state or collaborate on durable tasks. It provides shared versioned workspace state, isolated branches, conflict-aware commits, resource leases, fencing tokens, durable task coordination, idempotency support, and structured event history.
+
+Cohort is designed to work alongside existing agent runtimes and frameworks. It does not replace LangChain, LangGraph, CrewAI, OpenAI Agents SDK, or other orchestrators. It does not perform model inference, plan tasks on behalf of agents, sandbox arbitrary code, or authorize every external tool or API call.
+
+## Core concepts
+
+### Workspace and shared state
+
+A workspace is the tenant boundary for shared state and coordination data. Workspace state is a key-value map with a versioned committed head. Values are JSON-compatible.
+
+### Branches
+
+Agents can create isolated branches from a known workspace version. They can read and modify branch state without immediately publishing those changes to the shared workspace.
+
+### Conflict-aware commits
+
+A commit compares the branch's base state with the current committed head. Incompatible changes to the same key are rejected rather than silently overwriting accepted state. Independent key changes can be committed together. Conflict detection is key-granular, not a semantic code merge.
+
+### Resource leases and fencing
+
+A resource lease provides time-limited ownership of a resource key. A fencing token distinguishes a current owner from a stale owner after lease expiry or takeover. The commit boundary validates the token so an expired worker cannot publish a stale write through the protected Cohort path.
+
+A lease is not a substitute for authorization at external systems.
+
+### Durable tasks
+
+Tasks have a lifecycle that includes pending, assigned, running, completed, and failed states. Claims are associated with an agent identity, lease expiry, and fencing token. Supported operations use idempotency keys to make retries safer.
+
+### Event history
+
+Cohort records structured coordination events that can be inspected and exported. Event history records coordination activity; it does not replay model inference or guarantee reproducibility of an agent's reasoning.
+
+## Interfaces
+
+- Python SDK: use coordination primitives from Python applications.
+- REST API: integrate custom runtimes, services, and frontends.
+- MCP server: expose coordination operations as tools to compatible MCP clients.
+- Dashboard: inspect workspaces, agents, branches, leases, tasks, and events.
+
+## Persistence and deployment
+
+- SQLite: local development and self-hosted Community deployments.
+- PostgreSQL: hosted organization-scoped service.
+- Local unauthenticated HTTP is for loopback development only and must not be exposed to a LAN or the public internet.
+- Multiple local MCP clients that need shared state should connect to one shared Streamable HTTP server process. Separate stdio server processes do not share one coordinated server state.
+- Hosted authentication and organization routing depend on the deployed server configuration. Follow the current MCP documentation.
+
+## Typical workflow
+
+1. Connect an agent using its own identity and credential.
+2. Read relevant workspace state and task information.
+3. Claim and start a task when the workflow uses durable tasks.
+4. Create an isolated branch.
+5. Acquire required resource leases before changing protected keys.
+6. Make changes on the branch.
+7. Commit using current fencing tokens and an idempotency key where supported.
+8. If a commit conflicts, read the latest state and reconcile explicitly.
+9. Confirm the commit and task result before reporting success.
+
+## Security boundaries and limitations
+
+- Use a separate credential for each agent identity.
+- Never put credentials in URLs, source control, browser bundles, or shared workspace values.
+- Keep unauthenticated local services bound to loopback.
+- Cohort does not sandbox agent code or enforce permissions on arbitrary external filesystems, APIs, cloud accounts, or tools.
+- Workspace values and event payloads may contain application data; apply data minimization and appropriate access controls.
+- Evaluate the beta against your own reliability, security, and operational requirements before using it for critical workloads.
+
+## Official documentation
+
+- README: https://github.com/chrismsmr-celcom/cohort#readme
+- MCP server guide: https://github.com/chrismsmr-celcom/cohort/blob/main/integrations/mcp-server/README.md
+- Concepts: https://github.com/chrismsmr-celcom/cohort/blob/main/docs/CONCEPTS.md
+- Integrations: https://github.com/chrismsmr-celcom/cohort/blob/main/docs/INTEGRATIONS.md
+- Deployment: https://github.com/chrismsmr-celcom/cohort/blob/main/docs/DEPLOYMENT.md
+- Self-hosting: https://github.com/chrismsmr-celcom/cohort/blob/main/docs/SELF_HOSTING.md
+- Agent skill: https://github.com/chrismsmr-celcom/cohort/blob/main/SKILL.md
+- Privacy: https://cohort.cerbereag.site/privacy
+- Terms: https://cohort.cerbereag.site/terms
+
+## Preferred one-sentence description
+
+Cohort is an open-source coordination layer for multi-agent AI systems, providing shared state, task ownership, leases, fencing tokens, conflict-aware commits, and event history through MCP, REST, and Python.
