@@ -183,12 +183,17 @@ class PersistentWorkspace:
         )
 
     def execute_idempotent(self, scope: str, idempotency_key: str,
-                           request_hash: str, operation):
+                           request_hash: str, operation, authorize=None):
         """Run an operation once and persist its response in the same DB transaction.
 
-        The callback must perform its state changes using this workspace's
-        in-memory engine and the shared connection. Its changes, event journal,
-        API metadata, and idempotency response are committed atomically.
+        An optional authorization callback runs inside the transaction before
+        any cached idempotency response is read. This prevents replay from
+        bypassing current resource-level authorization.
+
+        The operation callback must perform its state changes using this
+        workspace's in-memory engine and the shared connection. Its changes,
+        event journal, API metadata, and idempotency response are committed
+        atomically.
         """
         if not scope or not idempotency_key or len(idempotency_key) > 200:
             raise ValueError("scope and an idempotency key of at most 200 characters are required")
@@ -196,6 +201,9 @@ class PersistentWorkspace:
             raise ValueError("request_hash is required")
 
         def run_once():
+            if authorize is not None:
+                authorize()
+
             row = self._conn.execute(
                 "SELECT request_hash, response_json FROM idempotency_records "
                 "WHERE scope = ? AND idempotency_key = ?",
