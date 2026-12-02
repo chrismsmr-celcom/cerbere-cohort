@@ -39,8 +39,8 @@ def create_repo(tmp_path: Path) -> Path:
     git(repo, "init", "-b", "main")
     git(repo, "config", "user.name", "Cohort E2E")
     git(repo, "config", "user.email", "cohort-e2e@example.invalid")
-    (repo / "service.py").write_text('STATUS = "base"\\n', encoding="utf-8")
-    (repo / "README.md").write_text("base documentation\\n", encoding="utf-8")
+    (repo / "service.py").write_text('STATUS = "base"\n', encoding="utf-8")
+    (repo / "README.md").write_text("base documentation\n", encoding="utf-8")
     commit(repo, "initial state")
     return repo
 
@@ -52,16 +52,16 @@ def test_two_agent_worktrees_merge_disjoint_file_changes_without_loss(tmp_path):
     git(repo, "worktree", "add", "-b", "agent-a", str(agent_a), "main")
     git(repo, "worktree", "add", "-b", "agent-b", str(agent_b), "main")
 
-    (agent_a / "service.py").write_text('STATUS = "ready"\\n', encoding="utf-8")
-    (agent_b / "README.md").write_text("agent B documentation\\n", encoding="utf-8")
+    (agent_a / "service.py").write_text('STATUS = "ready"\n', encoding="utf-8")
+    (agent_b / "README.md").write_text("agent B documentation\n", encoding="utf-8")
     commit(agent_a, "agent A updates service")
     commit(agent_b, "agent B updates docs")
 
     git(repo, "merge", "--no-ff", "--no-edit", "agent-a")
     git(repo, "merge", "--no-ff", "--no-edit", "agent-b")
 
-    assert (repo / "service.py").read_text(encoding="utf-8") == 'STATUS = "ready"\\n'
-    assert (repo / "README.md").read_text(encoding="utf-8") == "agent B documentation\\n"
+    assert (repo / "service.py").read_text(encoding="utf-8") == 'STATUS = "ready"\n'
+    assert (repo / "README.md").read_text(encoding="utf-8") == "agent B documentation\n"
     assert git(repo, "status", "--porcelain").stdout == ""
 
 
@@ -72,8 +72,8 @@ def test_same_line_worktree_changes_produce_explicit_git_conflict(tmp_path):
     git(repo, "worktree", "add", "-b", "agent-a", str(agent_a), "main")
     git(repo, "worktree", "add", "-b", "agent-b", str(agent_b), "main")
 
-    (agent_a / "service.py").write_text('STATUS = "approved"\\n', encoding="utf-8")
-    (agent_b / "service.py").write_text('STATUS = "rejected"\\n', encoding="utf-8")
+    (agent_a / "service.py").write_text('STATUS = "approved"\n', encoding="utf-8")
+    (agent_b / "service.py").write_text('STATUS = "rejected"\n', encoding="utf-8")
     commit(agent_a, "agent A changes status")
     commit(agent_b, "agent B changes status")
 
@@ -88,7 +88,7 @@ def test_same_line_worktree_changes_produce_explicit_git_conflict(tmp_path):
     assert "<<<<<<<" in conflicted and "=======" in conflicted and ">>>>>>>" in conflicted
 
     git(repo, "merge", "--abort")
-    assert (repo / "service.py").read_text(encoding="utf-8") == 'STATUS = "approved"\\n'
+    assert (repo / "service.py").read_text(encoding="utf-8") == 'STATUS = "approved"\n'
     assert git(repo, "status", "--porcelain").stdout == ""
 
 
