@@ -1,0 +1,84 @@
+# Coordination reliability and hardening
+
+This document is the working acceptance checklist for the five reliability areas
+that protect Cohort's coordination engine. It distinguishes implemented
+mechanisms from the tests that prove their behavior. A mechanism is not treated
+as a production guarantee until its regression tests pass on the supported
+storage and transport paths.
+
+## Scope
+
+The audit covers:
+
+1. Organization and workspace isolation.
+2. Transaction atomicity for workspace, branch, lease, task, and idempotency state.
+3. Lease and task fencing across expiry, renewal, takeover, and process boundaries.
+4. Idempotency under retries and concurrent requests.
+5. Concurrency between independent clients, threads, processes, API workers, and MCP clients.
+
+## Current architecture
+
+- Hosted organization data is stored in a PostgreSQL schema derived from the
+  canonical organization UUID. The adapter qualifies Cohort tables with that
+  schema rather than relying on the connection's `search_path`.
+- Memberships and agent credentials live in the shared `public` application
+  schema. Workspace state, branch records, leases, task records, task events,
+  and idempotency records are routed to the organization schema.
+- PostgreSQL mutations use `BEGIN IMMEDIATE` through the adapter. The adapter
+  acquires a transaction-scoped advisory lock for the organization schema,
+  reloads persisted state after acquiring the lock, then commits the journal,
+  objects, and related metadata together.
+- Task-bound branch commits complete the task in the same database transaction
+  as the workspace commit. A failed task-fencing check must roll back the
+  workspace publication.
+- Lease and task ownership use monotonically increasing fencing tokens. A
+  token is checked at the commit/completion boundary; a lease by itself is not
+  an authorization boundary for external systems.
+- The API membership cache is intentionally brief. A membership revocation may
+  take up to `COHORT_MEMBERSHIP_CACHE_SECONDS` (30 seconds by default) to take
+  effect on REST requests. OAuth MCP membership is checked against the database
+  for each request.
+
+## Acceptance matrix
+
+| Area | Required invariant | Existing evidence | Additional regression coverage |
+| --- | --- | --- | --- |
+| Tenant isolation | One organization cannot read or mutate another organization's workspace, branches, leases, tasks, events, or idempotency records. | `test_postgres_live_integration.py`, `test_postgres_tenant_isolation.py`, schema-qualified SQL translation tests. | Same task idempotency key is independent across two organization schemas. |
+| Atomicity | A failed guard or database operation cannot leave a partial commit, task completion, branch status, or idempotency response. | `test_api_idempotent_commit.py`, `test_fencing_atomicity.py`, PostgreSQL task coordination tests. | Continue testing failure injection at each write boundary and verify persisted state after reconnect. |
+| Fencing | Expired or superseded lease/task owners cannot publish writes or complete tasks. | `test_persistence_fencing_token.py`, `test_persistence_lease_handoff.py`, `test_postgres_task_coordination.py`. | Concurrent PostgreSQL lease acquisition followed by stale-writer rejection. |
+| Idempotency | Repeating the same logical request returns the original result; reusing a key for a different request is rejected. | `test_idempotency.py`, `test_api_idempotent_commit.py`, `test_postgres_task_coordination.py`. | Verify same key is isolated by organization schema. |
+| Concurrency | Independent clients cannot both acquire one lease or publish incompatible commits from the same base. | `test_persistence_multiprocess_leases.py`, `test_postgres_task_coordination.py`, `test_postgres_live_integration.py`. | Concurrent lease race using independent PostgreSQL connections. |
+
+The new PostgreSQL regression tests are in
+`python/tests/test_postgres_reliability_matrix.py`. They require
+`COHORT_TEST_DATABASE_URL` and are skipped when that variable is absent.
+
+## Operational boundaries to preserve
+
+- The hosted API currently requires a single application instance. Do not
+  advertise horizontal API scaling until the in-memory tenant runtime and
+  branch registries have a deliberate cross-process lifecycle strategy.
+- A PostgreSQL schema per organization isolates data namespaces; it does not
+  replace membership checks, credential scopes, or authorization at each
+  request boundary.
+- Local SQLite HTTP mode is unauthenticated and must remain bound to loopback.
+- Fencing protects writes that pass through Cohort's validated commit boundary.
+  External databases, filesystems, cloud APIs, and deployment systems must
+  enforce their own authorization/fencing if they accept work outside Cohort.
+- Conflict detection is key-granular. It does not perform semantic merges or
+  guarantee that an explicit resolver chooses a correct business value.
+
+## Change procedure
+
+For every reliability change:
+
+1. Add a failing regression test before or alongside the implementation.
+2. Run the focused test and the complete affected suite.
+3. Run PostgreSQL integration tests with independent connections.
+4. Update this matrix and the relevant concept, deployment, API, or MCP guide.
+5. Update the README when public behavior, supported guarantees, or setup
+   instructions change.
+6. Add a changelog entry and verify the final CI run.
+
+Do not describe a check as passing unless the corresponding CI job or local
+test run has completed successfully.

@@ -18,8 +18,8 @@ It works alongside your existing agents and frameworks through a Python SDK, RES
 ![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB?style=flat-square)
 ![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-0b0b0c?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Early%20Beta-e8845a?style=flat-square)
-[![License](https://img.shields.io/github/license/chrismsmr-celcom/cerbere-cohort?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/github/actions/workflow/status/chrismsmr-celcom/cerbere-cohort/ci.yml?style=flat-square&label=tests)](https://github.com/chrismsmr-celcom/cerbere-cohort/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/chrismsmr-celcom/cohort?style=flat-square)](LICENSE)
+[![Tests](https://img.shields.io/github/actions/workflow/status/chrismsmr-celcom/cohort/ci.yml?style=flat-square&label=tests)](https://github.com/chrismsmr-celcom/cohort/actions/workflows/ci.yml)
 
 </div>
 
@@ -124,8 +124,8 @@ flowchart TD
 ### 1. Install the Python package from source
 
 ```bash
-git clone https://github.com/chrismsmr-celcom/cerbere-cohort.git
-cd cerbere-cohort
+git clone https://github.com/chrismsmr-celcom/cohort.git
+cd cohort
 python -m pip install -e "./python"
 ```
 
@@ -217,6 +217,7 @@ Cohort is framework-independent at the protocol boundary. A client needs a compa
 | --- | --- |
 | [Integration guide](docs/INTEGRATIONS.md) | Agent clients, connection methods, and integration boundaries. |
 | [Concepts](docs/CONCEPTS.md) | Workspace, branches, conflicts, leases, fencing, and event history. |
+| [Reliability hardening](docs/RELIABILITY_HARDENING.md) | Acceptance criteria and regression coverage for tenant isolation, atomicity, fencing, idempotency, and concurrency. |
 | [MCP server](integrations/mcp-server/README.md) | MCP transports, authentication, tools, and client setup. |
 | [Deployment](docs/DEPLOYMENT.md) | Hosted beta architecture and deployment steps. |
 | [Self-hosting](docs/SELF_HOSTING.md) | Local Community deployment and security boundary. |
@@ -251,7 +252,7 @@ Bug reports, integration feedback, and pull requests are welcome.
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 - Report security issues privately using [SECURITY.md](SECURITY.md).
-- For beta product feedback, use the [beta feedback issue template](https://github.com/chrismsmr-celcom/cerbere-cohort/issues/new?template=beta-feedback.yml).
+- For beta product feedback, use the [beta feedback issue template](https://github.com/chrismsmr-celcom/cohort/issues/new?template=beta-feedback.yml).
 
 ## License
 
