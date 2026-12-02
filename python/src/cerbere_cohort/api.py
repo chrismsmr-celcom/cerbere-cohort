@@ -160,8 +160,12 @@ def _refresh_api_branches() -> None:
             workspace._conn.execute("SELECT branch_id FROM api_branches LIMIT 0")
         except Exception:
             return
-    workspace.refresh()
-    _restore_api_branches(clear=True, commit=True)
+    # Reload the event journal and branch registry under the same database
+    # transaction/advisory lock. A separate refresh() followed by a registry
+    # query can otherwise observe different commits on independent workers.
+    workspace._mutate(
+        lambda: _restore_api_branches(clear=True, commit=False)
+    )
 
 if not DATABASE_URL:
     _restore_api_branches()
