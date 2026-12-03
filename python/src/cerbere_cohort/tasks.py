@@ -55,6 +55,17 @@ def ensure_task_schema(conn) -> None:
             created_at DOUBLE PRECISION NOT NULL
         )"""
     )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS git_publications (
+            idempotency_key TEXT PRIMARY KEY,
+            request_hash TEXT NOT NULL,
+            task_id TEXT NOT NULL,
+            agent_id TEXT NOT NULL,
+            fencing_token BIGINT NOT NULL,
+            result_json TEXT NOT NULL,
+            created_at DOUBLE PRECISION NOT NULL
+        )"""
+    )
     conn.commit()
 
 
@@ -319,6 +330,136 @@ class TaskCoordinator:
             result = self._row(task_id)
             self._conn.commit()
             return self._serialize(result)
+        except BaseException:
+            self._conn.rollback()
+            raise
+
+    def publish_with_fencing(
+        self,
+        *,
+        task_id: str,
+        agent_id: str,
+        fencing_token: int,
+        repository_id: str,
+        target_ref: str,
+        expected_old_sha: str,
+        new_sha: str,
+        idempotency_key: str,
+        publish_ref,
+        resource_fencing_tokens: dict[str, int] | None = None,
+    ):
+        """Authorize and publish a Git ref while task ownership is transaction-locked.
+
+        The provider callback must perform a remote compare-and-swap against
+        expected_old_sha. It runs before this transaction commits so another
+        agent cannot acquire a replacement task token between authorization
+        and the remote ref update.
+        """
+        if not idempotency_key or len(idempotency_key) > 200:
+            raise TaskError(
+                "A publication idempotency key is required",
+                code="invalid_idempotency_key",
+                status_code=422,
+            )
+        if not all(isinstance(value, str) and value.strip() for value in (
+            repository_id, target_ref, expected_old_sha, new_sha
+        )):
+            raise TaskError("Invalid publication target", code="invalid_publication", status_code=422)
+        if not target_ref.startswith("refs/heads/"):
+            raise TaskError("Only branch refs can be published", code="invalid_publication_ref", status_code=422)
+        for value in (expected_old_sha, new_sha):
+            if len(value) != 40 or any(char not in "0123456789abcdefABCDEF" for char in value):
+                raise TaskError("Commit SHA must be a 40-character hexadecimal SHA-1", code="invalid_commit_sha", status_code=422)
+
+        resources = resource_fencing_tokens or {}
+        if not isinstance(resources, dict) or any(
+            not isinstance(key, str) or not key.strip()
+            or not isinstance(token, int) or isinstance(token, bool) or token < 1
+            for key, token in resources.items()
+        ):
+            raise TaskError("Invalid resource fencing tokens", code="invalid_resource_fencing_tokens", status_code=422)
+
+        request = {
+            "task_id": task_id,
+            "agent_id": agent_id,
+            "fencing_token": fencing_token,
+            "repository_id": repository_id,
+            "target_ref": target_ref,
+            "expected_old_sha": expected_old_sha.lower(),
+            "new_sha": new_sha.lower(),
+            "resource_fencing_tokens": dict(sorted(resources.items())),
+        }
+        request_hash = _hash(request)
+        self._begin()
+        try:
+            existing = self._conn.execute(
+                "SELECT * FROM git_publications WHERE idempotency_key = ?",
+                (idempotency_key,),
+            ).fetchone()
+            if existing:
+                if existing["request_hash"] != request_hash:
+                    raise TaskError(
+                        "Publication idempotency key was reused with a different request",
+                        code="publication_idempotency_conflict",
+                    )
+                self._conn.commit()
+                return json.loads(existing["result_json"])
+
+            row = self._owned(task_id, agent_id, fencing_token, time.time())
+            if row["status"] != "running":
+                raise TaskError("Only a running task can publish", code="invalid_task_transition")
+
+            for resource_key, resource_token in resources.items():
+                lease = self._conn.execute(
+                    "SELECT agent_id, expires_at, fencing_token FROM leases WHERE resource_key = ?",
+                    (resource_key,),
+                ).fetchone()
+                if (
+                    lease is None
+                    or lease["agent_id"] != agent_id
+                    or float(lease["expires_at"]) <= time.time()
+                    or int(lease["fencing_token"]) != resource_token
+                ):
+                    raise TaskError(
+                        f"Resource lease is missing, expired, or fenced: {resource_key}",
+                        code="resource_lease_fenced",
+                    )
+
+            # This callback must use a provider-side expected-old-SHA/CAS
+            # primitive. A read followed by an unconditional ref update is unsafe.
+            provider_result = publish_ref(
+                repository_id,
+                target_ref,
+                expected_old_sha.lower(),
+                new_sha.lower(),
+            )
+            result = {
+                "status": "published",
+                "task_id": task_id,
+                "agent_id": agent_id,
+                "fencing_token": fencing_token,
+                "repository_id": repository_id,
+                "target_ref": target_ref,
+                "expected_old_sha": expected_old_sha.lower(),
+                "new_sha": new_sha.lower(),
+                "provider_result": provider_result,
+            }
+            result_json = _json(result)
+            self._conn.execute(
+                """INSERT INTO git_publications
+                   (idempotency_key, request_hash, task_id, agent_id, fencing_token,
+                    result_json, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (idempotency_key, request_hash, task_id, agent_id, fencing_token,
+                 result_json, time.time()),
+            )
+            self._event(
+                task_id, agent_id, "task.git_published", fencing_token,
+                {"repository_id": repository_id, "target_ref": target_ref,
+                 "expected_old_sha": expected_old_sha.lower(), "new_sha": new_sha.lower()},
+            )
+            self._conn.commit()
+            return result
         except BaseException:
             self._conn.rollback()
             raise
