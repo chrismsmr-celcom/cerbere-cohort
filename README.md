@@ -220,6 +220,7 @@ Cohort is framework-independent at the protocol boundary. A client needs a compa
 | [Integration guide](docs/INTEGRATIONS.md) | Agent clients, connection methods, and integration boundaries. |
 | [Concepts](docs/CONCEPTS.md) | Workspace, branches, conflicts, leases, fencing, and event history. |
 | [Example trace](docs/EXAMPLE_TRACE.md) | Read the sample JSONL event trace and its expected conflict/abort outcome. |
+| [Git publication gateway](docs/GIT_PUBLICATION_GATEWAY.md) | Security contract and acceptance criteria for fencing Git publication from real agents. |
 | [Reliability hardening](docs/RELIABILITY_HARDENING.md) | Acceptance criteria and regression coverage for tenant isolation, atomicity, fencing, idempotency, and concurrency. |
 | [MCP server](integrations/mcp-server/README.md) | MCP transports, authentication, tools, and client setup. |
 | [Deployment](docs/DEPLOYMENT.md) | Hosted beta architecture and deployment steps. |
