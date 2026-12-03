@@ -38,8 +38,8 @@ def test_publication_calls_provider_and_persists_idempotent_result(tmp_path):
     tasks, task_id, token = _running_task(store)
     calls = []
 
-    def provider(repository_id, target_ref, expected_old_sha, new_sha):
-        calls.append((repository_id, target_ref, expected_old_sha, new_sha))
+    def provider(repository_id, target_ref, expected_old_sha, new_sha, idempotency_key):
+        calls.append((repository_id, target_ref, expected_old_sha, new_sha, idempotency_key))
         return {"updated": True, "commit": new_sha}
 
     args = _publish_args(task_id, token)
