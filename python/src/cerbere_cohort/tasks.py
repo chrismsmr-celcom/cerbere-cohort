@@ -251,7 +251,11 @@ class TaskCoordinator:
         This lets a branch commit and its task completion share one atomic
         transaction, so a stale task owner cannot publish workspace state.
         """
-        if not idempotency_key or len(idempotency_key) > 200:
+        if not isinstance(agent_id, str) or not agent_id.strip():
+            raise TaskError("An authenticated agent identity is required", code="invalid_agent_id", status_code=422)
+        if not isinstance(fencing_token, int) or isinstance(fencing_token, bool) or fencing_token < 1:
+            raise TaskError("A positive task fencing token is required", code="invalid_fencing_token", status_code=422)
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip() or len(idempotency_key) > 200:
             raise TaskError("A completion idempotency key is required", code="invalid_idempotency_key", status_code=422)
         result_json = _json(result)
         result_hash = _hash(result)
@@ -365,8 +369,18 @@ class TaskCoordinator:
             repository_id, target_ref, expected_old_sha, new_sha
         )):
             raise TaskError("Invalid publication target", code="invalid_publication", status_code=422)
-        if not target_ref.startswith("refs/heads/"):
-            raise TaskError("Only branch refs can be published", code="invalid_publication_ref", status_code=422)
+        branch_name = target_ref.removeprefix("refs/heads/")
+        forbidden_ref_chars = set(" ~^:?*[\\\\")
+        ref_parts = branch_name.split("/")
+        if (
+            not branch_name
+            or any(not part or part in {".", ".."} or part.endswith(".lock") for part in ref_parts)
+            or any(char in forbidden_ref_chars or ord(char) < 32 or ord(char) == 127 for char in branch_name)
+            or ".." in branch_name
+            or "@{" in branch_name
+            or branch_name.endswith(("/", "."))
+        ):
+            raise TaskError("Invalid Git branch ref", code="invalid_publication_ref", status_code=422)
         for value in (expected_old_sha, new_sha):
             if len(value) != 40 or any(char not in "0123456789abcdefABCDEF" for char in value):
                 raise TaskError("Commit SHA must be a 40-character hexadecimal SHA-1", code="invalid_commit_sha", status_code=422)
@@ -433,6 +447,7 @@ class TaskCoordinator:
                 target_ref,
                 expected_old_sha.lower(),
                 new_sha.lower(),
+                idempotency_key,
             )
             result = {
                 "status": "published",
