@@ -125,10 +125,13 @@ treat a retry where the target already equals the requested new SHA as
 idempotent, covering the failure window where the provider update succeeds but
 the local database commit does not.
 
-This slice is an internal coordinator primitive only. It does not expose an
-HTTP publication endpoint, upload Git objects, install a GitHub App, or block
-direct pushes. Cohort must not claim remote Git publication protection until
-the provider adapter and repository permissions are deployed and tested.
+The coordinator primitive is now used by an authenticated GitHub publication
+endpoint. The endpoint uses a GitHub App installation token (or a configured
+fine-grained token), verifies a task-scoped staging ref, and applies a
+compare-and-swap update to the target ref. It still does not upload Git objects
+or block direct pushes by itself. Cohort must not claim mandatory remote Git
+publication protection until the repository rulesets and real stale-agent
+tests are deployed and verified.
 
 ## GitHub adapter (first implementation)
 
