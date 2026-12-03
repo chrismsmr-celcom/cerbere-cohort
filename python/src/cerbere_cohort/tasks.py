@@ -376,7 +376,7 @@ class TaskCoordinator:
         ref_parts = branch_name.split("/")
         if (
             not branch_name
-            or any(not part or part in {".", ".."} or part.endswith(".lock") for part in ref_parts)
+            or any(not part or part in {".", ".."} or part.startswith(".") or part.endswith(".") or part.endswith(".lock") for part in ref_parts)
             or any(char in forbidden_ref_chars or ord(char) < 32 or ord(char) == 127 for char in branch_name)
             or ".." in branch_name
             or "@{" in branch_name
