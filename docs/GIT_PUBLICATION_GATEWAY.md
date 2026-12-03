@@ -130,6 +130,85 @@ HTTP publication endpoint, upload Git objects, install a GitHub App, or block
 direct pushes. Cohort must not claim remote Git publication protection until
 the provider adapter and repository permissions are deployed and tested.
 
+## GitHub adapter (first implementation)
+
+The API exposes:
+
+```http
+POST /api/tasks/{task_id}/publish/github
+Authorization: Bearer <Cohort agent credential>
+X-Organization-ID: <workspace id>
+Idempotency-Key: <stable publication key>
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "repository_id": "owner/repository",
+  "target_ref": "refs/heads/feature",
+  "expected_old_sha": "<40-character SHA>",
+  "new_sha": "<40-character SHA>",
+  "fencing_token": 7,
+  "resource_fencing_tokens": {
+    "src/app.py": 3
+  }
+}
+```
+
+The agent identity is taken from the authenticated Cohort credential, never
+from the request body. The endpoint accepts agent credentials only. Cohort
+checks the task and resource fencing tokens before invoking the provider.
+
+The GitHub adapter uses GraphQL `updateRefs` with `RefUpdate.beforeOid`,
+`afterOid`, and `force: false`. GitHub documents that `beforeOid` must
+match the current ref before the update and that `updateRefs` applies its
+updates atomically. The adapter reads the ref before and after the mutation,
+handles retries where the new SHA is already present, and never falls back to
+an unconditional update.
+
+### Required Render environment
+
+Preferred authentication is a GitHub App installation:
+
+- `COHORT_GITHUB_APP_ID`
+- `COHORT_GITHUB_APP_PRIVATE_KEY` (PEM; newlines may be literal or escaped as `\\n`)
+- `COHORT_GITHUB_APP_INSTALLATION_ID`
+- `COHORT_GITHUB_ALLOWED_REPOSITORIES` (comma-separated `owner/repository` allowlist)
+
+Set the GitHub App installation permissions to **Contents: Read and write**
+and install it only on repositories Cohort is allowed to publish to. The
+adapter mints and caches short-lived installation tokens. A fine-grained
+`COHORT_GITHUB_TOKEN` is supported as a fallback, but a long-lived PAT is not
+the preferred production credential.
+
+Optional: `COHORT_GITHUB_TIMEOUT_SECONDS` (default 10, allowed 1–30).
+
+### Important deployment boundary
+
+The proposed commit object must already exist in the GitHub repository before
+the endpoint can move the target ref. This adapter does not upload Git objects
+or create commits. The next slice must add a controlled staging/object-ingest
+path for agent-produced commits.
+
+The adapter alone does not make itself mandatory. Before enabling it on a
+real repository:
+
+1. Remove direct write access from coding-agent identities.
+2. Configure a repository ruleset for protected target branches so only the
+   Cohort GitHub App can update them.
+3. Keep agent-pushed staging refs outside the protected target pattern; the
+   App must be able to read the staged commit object.
+4. Test that a normal direct push by an agent is rejected, while the Cohort
+   publication endpoint succeeds.
+5. Test an expired agent token after a replacement agent has acquired a
+   higher fencing token; the stale publication must leave the protected ref
+   unchanged.
+
+Do not enable this endpoint as a production security boundary until those
+repository permissions and end-to-end tests are in place.
+
 ## Integration sequence
 
 1. Implement and test the provider-neutral request model and authorization
