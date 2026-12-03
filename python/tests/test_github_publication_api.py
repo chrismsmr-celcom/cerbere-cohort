@@ -83,3 +83,21 @@ def test_github_publish_endpoint_requires_idempotency_key():
             None,
         )
     assert exc.value.status_code == 422
+
+
+def test_github_publish_endpoint_rejects_staging_ref_for_another_task(monkeypatch):
+    monkeypatch.setattr(
+        GitHubRefPublisher,
+        "from_env",
+        classmethod(lambda cls: pytest.fail("publisher must not be initialized")),
+    )
+    body = _request().model_copy(update={
+        "staging_ref": "refs/heads/cohort-staging/another-task/attempt-1"
+    })
+    with pytest.raises(HTTPException) as exc:
+        api.publish_github_ref(
+            "task-123", body,
+            {"principal_type": "agent", "agent_id": "agent-a"},
+            "publish-key",
+        )
+    assert exc.value.status_code == 422
