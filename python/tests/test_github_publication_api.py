@@ -9,6 +9,7 @@ def _request():
     return api.GitPublicationRequest(
         repository_id="owner/repo",
         target_ref="refs/heads/feature",
+        staging_ref="refs/heads/cohort-staging/task-123/attempt-1",
         expected_old_sha="a" * 40,
         new_sha="b" * 40,
         fencing_token=7,
@@ -20,8 +21,9 @@ def test_github_publish_endpoint_uses_authenticated_agent_and_fencing(monkeypatc
     captured = {}
 
     class Publisher:
-        def publish_ref(self, *args):
+        def publish_ref(self, *args, **kwargs):
             captured["provider_args"] = args
+            captured["provider_kwargs"] = {"staging_ref": kwargs.get("staging_ref")}
             return {"provider": "github", "status": "published"}
 
     class Coordinator:
@@ -53,6 +55,7 @@ def test_github_publish_endpoint_uses_authenticated_agent_and_fencing(monkeypatc
     assert captured["provider_args"] == (
         "owner/repo", "refs/heads/feature", "a" * 40, "b" * 40, "publish-key"
     )
+    assert captured["provider_kwargs"]["staging_ref"] == "refs/heads/cohort-staging/task-123/attempt-1"
 
 
 def test_github_publish_endpoint_rejects_workspace_user(monkeypatch):
