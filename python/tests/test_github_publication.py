@@ -175,3 +175,35 @@ def test_github_publication_rejects_staging_sha_mismatch(monkeypatch):
 
     assert exc.value.code == "github_staging_sha_mismatch"
     assert len(publisher.calls) == 1
+
+
+def test_github_publication_rejects_missing_staging_ref(monkeypatch):
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
+    response = _repository_response()
+    response["repository"]["staging"] = None
+    publisher = FakeGitHubPublisher([response])
+
+    with pytest.raises(GitHubPublicationError) as exc:
+        publisher.publish_ref(
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-10",
+            staging_ref=STAGING_REF,
+        )
+
+    assert exc.value.code == "github_staging_ref_not_found"
+    assert len(publisher.calls) == 1
+
+
+def test_github_publication_never_targets_staging_namespace(monkeypatch):
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/*")
+    publisher = FakeGitHubPublisher([])
+
+    with pytest.raises(GitHubPublicationError) as exc:
+        publisher.publish_ref(
+            "owner/repo", STAGING_REF, EXPECTED, PROPOSED, "publish-11",
+            staging_ref=STAGING_REF,
+        )
+
+    assert exc.value.code == "invalid_publication_ref"
+    assert publisher.calls == []
