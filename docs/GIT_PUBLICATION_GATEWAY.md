@@ -216,8 +216,9 @@ repository permissions and end-to-end tests are in place.
    contract. Reuse the existing task and lease coordinators; do not duplicate
    fencing logic. (Implemented.)
 2. Implement a hosted-provider adapter with enforceable repository permissions.
-   GitHub is the first provider; its adapter and authenticated endpoint are
-   implemented, but commit ingestion and mandatory repository enforcement remain.
+   GitHub is the first provider; the authenticated endpoint now requires a
+   verified task-scoped staging ref. Mandatory repository enforcement and the
+   stale-agent end-to-end test remain.
 3. Add concurrency tests where agent A's lease expires, agent B receives a
    higher token, and A's publication is rejected at the receiver.
 4. Add CAS tests for stale remote refs, idempotent retry tests, and failure
