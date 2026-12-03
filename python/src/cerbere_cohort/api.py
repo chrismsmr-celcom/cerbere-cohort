@@ -875,6 +875,8 @@ def publish_github_ref(
         raise HTTPException(403, "An authenticated agent credential is required")
     if not isinstance(idempotency_key, str) or not idempotency_key.strip() or len(idempotency_key) > 200:
         raise HTTPException(422, "Idempotency-Key must contain 1 to 200 characters")
+    if not body.staging_ref.startswith(f"refs/heads/cohort-staging/{task_id}/"):
+        raise HTTPException(422, "staging_ref must belong to the requested task")
 
     from cerbere_cohort.github_publication import GitHubPublicationError, GitHubRefPublisher
 
