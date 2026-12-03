@@ -5,6 +5,9 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 ## [Unreleased]
 
 ### Added
+- Add an authenticated agent-only GitHub publication endpoint with GitHub App installation-token support, repository allowlisting, and GraphQL ref compare-and-swap. Commit object ingestion and mandatory repository enforcement remain deployment prerequisites.
+
+### Added
 - Add transaction-locked task and resource fencing authorization for Git publication, durable idempotency records, and publication audit events. The provider callback must still enforce remote compare-and-swap; no Git provider or HTTP endpoint is enabled yet.
 
 ### Documentation
