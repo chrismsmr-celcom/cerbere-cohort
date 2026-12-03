@@ -96,7 +96,7 @@ class GitHubRefPublisher:
         query CohortPublicationTarget($owner: String!, $name: String!, $ref: String!, $newSha: GitObjectID!) {
           repository(owner: $owner, name: $name) {
             id
-            ref(qualifiedName: $ref) { id target { oid } }
+            ref(qualifiedName: $ref) { target { oid } }
             object(oid: $newSha) { oid }
           }
         }
@@ -144,42 +144,66 @@ class GitHubRefPublisher:
             )
 
         mutation = """
-        mutation CohortPublishRef($repositoryId: ID!, $refId: ID!, $beforeOid: GitObjectID!, $afterOid: GitObjectID!, $clientMutationId: String) {
+        mutation CohortPublishRef($repositoryId: ID!, $refName: String!, $beforeOid: GitObjectID!, $afterOid: GitObjectID!, $clientMutationId: String) {
           updateRefs(input: {
             repositoryId: $repositoryId
             refUpdates: [{
-              refId: $refId
+              name: $refName
               beforeOid: $beforeOid
               afterOid: $afterOid
+              force: false
             }]
             clientMutationId: $clientMutationId
           }) {
-            refs { name target { oid } }
             clientMutationId
           }
         }
         """
         try:
-            result = self._graphql(mutation, {
+            self._graphql(mutation, {
                 "repositoryId": repository["id"],
-                "refId": ref["id"],
+                "refName": target_ref,
                 "beforeOid": expected,
                 "afterOid": proposed,
                 "clientMutationId": idempotency_key,
             })
         except GitHubPublicationError as exc:
-            # A concurrent update can win after the read. Never retry with a
-            # weaker unconditional write; surface the CAS loss as a conflict.
-            if exc.status_code in {409, 422} or exc.code == "github_graphql_error":
+            # A timeout can happen after GitHub applied the mutation. Re-read
+            # the ref before deciding whether the operation failed.
+            try:
+                observed = self._graphql(query, {
+                    "owner": owner, "name": name, "ref": target_ref, "newSha": proposed,
+                })
+                observed_repo = observed.get("repository") or {}
+                observed_ref = observed_repo.get("ref") or {}
+                observed_sha = observed_ref.get("target", {}).get("oid", "").lower()
+            except GitHubPublicationError:
+                raise exc
+            if observed_sha == proposed:
+                return {
+                    "provider": "github",
+                    "status": "published",
+                    "repository_id": repository_id,
+                    "target_ref": target_ref,
+                    "expected_old_sha": expected,
+                    "new_sha": proposed,
+                }
+            if observed_sha != expected:
                 raise GitHubPublicationError(
-                    "GitHub rejected the compare-and-swap; the branch may have moved",
+                    "Remote branch moved during compare-and-swap",
                     code="github_ref_conflict",
                     status_code=409,
                 ) from exc
-            raise
+            raise exc
 
-        updated = result.get("updateRefs", {}).get("refs") or []
-        if not updated or updated[0].get("target", {}).get("oid", "").lower() != proposed:
+        # updateRefs' payload only returns clientMutationId. Confirm the
+        # resulting ref explicitly; never infer success from HTTP 200 alone.
+        confirmed = self._graphql(query, {
+            "owner": owner, "name": name, "ref": target_ref, "newSha": proposed,
+        })
+        confirmed_repo = confirmed.get("repository") or {}
+        confirmed_ref = confirmed_repo.get("ref") or {}
+        if confirmed_ref.get("target", {}).get("oid", "").lower() != proposed:
             raise GitHubPublicationError(
                 "GitHub did not confirm the requested ref update",
                 code="github_ref_update_unconfirmed",
