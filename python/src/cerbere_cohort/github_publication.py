@@ -1,14 +1,15 @@
 """GitHub GraphQL ref publication using compare-and-swap semantics."""
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
-from functools import lru_cache
 import re
-import threading
 import time
+import threading
 import urllib.error
 import urllib.request
+from functools import lru_cache
 from typing import Any
 
 
