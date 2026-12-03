@@ -33,6 +33,7 @@ def _repository_response(current_sha=EXPECTED, *, has_commit=True):
 
 def test_github_publication_uses_before_oid_and_confirms_result(monkeypatch):
     monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
     publisher = FakeGitHubPublisher([
         _repository_response(),
         {"updateRefs": {"clientMutationId": "publish-1"}},
@@ -56,6 +57,7 @@ def test_github_publication_uses_before_oid_and_confirms_result(monkeypatch):
 
 def test_github_publication_rejects_stale_remote_ref_without_mutation(monkeypatch):
     monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
     publisher = FakeGitHubPublisher([_repository_response("c" * 40)])
 
     with pytest.raises(GitHubPublicationError) as exc:
@@ -69,6 +71,7 @@ def test_github_publication_rejects_stale_remote_ref_without_mutation(monkeypatc
 
 def test_github_publication_retry_is_idempotent_when_ref_already_advanced(monkeypatch):
     monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
     publisher = FakeGitHubPublisher([_repository_response(PROPOSED)])
 
     result = publisher.publish_ref(
@@ -81,6 +84,7 @@ def test_github_publication_retry_is_idempotent_when_ref_already_advanced(monkey
 
 def test_github_publication_requires_commit_object_to_exist(monkeypatch):
     monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
     publisher = FakeGitHubPublisher([_repository_response(has_commit=False)])
 
     with pytest.raises(GitHubPublicationError) as exc:
@@ -94,6 +98,7 @@ def test_github_publication_requires_commit_object_to_exist(monkeypatch):
 
 def test_github_publication_rejects_repository_outside_allowlist(monkeypatch):
     monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/other")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
     publisher = FakeGitHubPublisher([])
 
     with pytest.raises(GitHubPublicationError) as exc:
@@ -107,6 +112,7 @@ def test_github_publication_rejects_repository_outside_allowlist(monkeypatch):
 
 def test_github_publication_reconciles_timeout_after_success(monkeypatch):
     monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
     publisher = FakeGitHubPublisher([
         _repository_response(),
         GitHubPublicationError("timeout", code="github_unavailable", status_code=502),
@@ -119,3 +125,17 @@ def test_github_publication_reconciles_timeout_after_success(monkeypatch):
 
     assert result["status"] == "published"
     assert len(publisher.calls) == 3
+
+
+def test_github_publication_rejects_ref_outside_allowlist(monkeypatch):
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/release/*")
+    publisher = FakeGitHubPublisher([])
+
+    with pytest.raises(GitHubPublicationError) as exc:
+        publisher.publish_ref(
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-7"
+        )
+
+    assert exc.value.code == "github_ref_not_allowed"
+    assert publisher.calls == []
