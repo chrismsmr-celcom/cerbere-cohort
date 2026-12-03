@@ -742,6 +742,7 @@ class TaskFailRequest(TaskOwnerRequest):
 class GitPublicationRequest(BaseModel):
     repository_id: str = Field(min_length=3, max_length=200)
     target_ref: str = Field(min_length=12, max_length=255)
+    staging_ref: str = Field(min_length=1, max_length=255)
     expected_old_sha: str = Field(pattern=r"^[0-9a-fA-F]{40}$")
     new_sha: str = Field(pattern=r"^[0-9a-fA-F]{40}$")
     fencing_token: StrictInt = Field(ge=1)
@@ -890,7 +891,10 @@ def publish_github_ref(
                 new_sha=body.new_sha,
                 idempotency_key=idempotency_key,
                 resource_fencing_tokens=body.resource_fencing_tokens,
-                publish_ref=publisher.publish_ref,
+                publish_ref=lambda repository_id, target_ref, expected_old_sha, new_sha, key: publisher.publish_ref(
+                    repository_id, target_ref, expected_old_sha, new_sha, key,
+                    staging_ref=body.staging_ref,
+                ),
             ))
     except GitHubPublicationError as exc:
         raise HTTPException(
