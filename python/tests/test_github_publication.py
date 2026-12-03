@@ -47,6 +47,9 @@ def test_github_publication_uses_before_oid_and_confirms_result(monkeypatch):
     )
 
     assert result["status"] == "published"
+    query, query_variables = publisher.calls[0]
+    assert "$stagingRef" in query
+    assert query_variables["stagingRef"] == STAGING_REF
     mutation, variables = publisher.calls[1]
     assert "beforeOid: $beforeOid" in mutation
     assert "afterOid: $afterOid" in mutation
@@ -54,8 +57,6 @@ def test_github_publication_uses_before_oid_and_confirms_result(monkeypatch):
     assert variables["beforeOid"] == EXPECTED
     assert variables["afterOid"] == PROPOSED
     assert variables["refName"] == "refs/heads/feature"
-    assert variables["stagingRef"] == STAGING_REF
-    assert "$stagingRef" in publisher.calls[0][0]
     assert len(publisher.calls) == 3
 
 
