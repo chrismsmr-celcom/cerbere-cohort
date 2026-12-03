@@ -5,6 +5,7 @@ from cerbere_cohort.github_publication import GitHubPublicationError, GitHubRefP
 
 EXPECTED = "a" * 40
 PROPOSED = "b" * 40
+STAGING_REF = "refs/heads/cohort-staging/task-123/attempt-1"
 
 
 class FakeGitHubPublisher(GitHubRefPublisher):
@@ -26,6 +27,7 @@ def _repository_response(current_sha=EXPECTED, *, has_commit=True):
         "repository": {
             "id": "R_123",
             "ref": {"target": {"oid": current_sha}},
+            "staging": {"target": {"oid": PROPOSED}},
             "object": {"oid": PROPOSED} if has_commit else None,
         }
     }
@@ -41,7 +43,7 @@ def test_github_publication_uses_before_oid_and_confirms_result(monkeypatch):
     ])
 
     result = publisher.publish_ref(
-        "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-1"
+        "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-1", staging_ref=STAGING_REF
     )
 
     assert result["status"] == "published"
@@ -52,6 +54,8 @@ def test_github_publication_uses_before_oid_and_confirms_result(monkeypatch):
     assert variables["beforeOid"] == EXPECTED
     assert variables["afterOid"] == PROPOSED
     assert variables["refName"] == "refs/heads/feature"
+    assert variables["stagingRef"] == STAGING_REF
+    assert "$stagingRef" in publisher.calls[0][0]
     assert len(publisher.calls) == 3
 
 
@@ -62,7 +66,7 @@ def test_github_publication_rejects_stale_remote_ref_without_mutation(monkeypatc
 
     with pytest.raises(GitHubPublicationError) as exc:
         publisher.publish_ref(
-            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-2"
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-2", staging_ref=STAGING_REF
         )
 
     assert exc.value.code == "github_ref_conflict"
@@ -75,7 +79,7 @@ def test_github_publication_retry_is_idempotent_when_ref_already_advanced(monkey
     publisher = FakeGitHubPublisher([_repository_response(PROPOSED)])
 
     result = publisher.publish_ref(
-        "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-3"
+        "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-3", staging_ref=STAGING_REF
     )
 
     assert result["status"] == "already_applied"
@@ -89,7 +93,7 @@ def test_github_publication_requires_commit_object_to_exist(monkeypatch):
 
     with pytest.raises(GitHubPublicationError) as exc:
         publisher.publish_ref(
-            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-4"
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-4", staging_ref=STAGING_REF
         )
 
     assert exc.value.code == "github_commit_not_found"
@@ -103,7 +107,7 @@ def test_github_publication_rejects_repository_outside_allowlist(monkeypatch):
 
     with pytest.raises(GitHubPublicationError) as exc:
         publisher.publish_ref(
-            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-5"
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-5", staging_ref=STAGING_REF
         )
 
     assert exc.value.code == "github_repository_not_allowed"
@@ -120,7 +124,7 @@ def test_github_publication_reconciles_timeout_after_success(monkeypatch):
     ])
 
     result = publisher.publish_ref(
-        "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-6"
+        "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-6", staging_ref=STAGING_REF
     )
 
     assert result["status"] == "published"
@@ -134,8 +138,40 @@ def test_github_publication_rejects_ref_outside_allowlist(monkeypatch):
 
     with pytest.raises(GitHubPublicationError) as exc:
         publisher.publish_ref(
-            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-7"
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-7", staging_ref=STAGING_REF
         )
 
     assert exc.value.code == "github_ref_not_allowed"
     assert publisher.calls == []
+
+
+def test_github_publication_rejects_staging_ref_outside_reserved_namespace(monkeypatch):
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
+    publisher = FakeGitHubPublisher([])
+
+    with pytest.raises(GitHubPublicationError) as exc:
+        publisher.publish_ref(
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-8",
+            staging_ref="refs/heads/feature",
+        )
+
+    assert exc.value.code == "invalid_staging_ref"
+    assert publisher.calls == []
+
+
+def test_github_publication_rejects_staging_sha_mismatch(monkeypatch):
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "owner/repo")
+    monkeypatch.setenv("COHORT_GITHUB_ALLOWED_REFS", "refs/heads/feature")
+    response = _repository_response()
+    response["repository"]["staging"]["target"]["oid"] = "c" * 40
+    publisher = FakeGitHubPublisher([response])
+
+    with pytest.raises(GitHubPublicationError) as exc:
+        publisher.publish_ref(
+            "owner/repo", "refs/heads/feature", EXPECTED, PROPOSED, "publish-9",
+            staging_ref=STAGING_REF,
+        )
+
+    assert exc.value.code == "github_staging_sha_mismatch"
+    assert len(publisher.calls) == 1
