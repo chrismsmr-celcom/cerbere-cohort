@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -16,6 +18,72 @@ class GitHubPublicationError(RuntimeError):
         self.status_code = status_code
 
 
+class GitHubAppInstallationToken:
+    """Mint and cache short-lived GitHub App installation access tokens."""
+
+    def __init__(self, app_id: str, private_key: str, installation_id: str, *, timeout: float = 10.0):
+        self._app_id = app_id
+        self._private_key = private_key.replace("\\n", "\n")
+        self._installation_id = installation_id
+        self._timeout = timeout
+        self._token: str | None = None
+        self._expires_at = 0.0
+        self._lock = threading.Lock()
+
+    def __call__(self) -> str:
+        with self._lock:
+            if self._token and time.time() < self._expires_at - 120:
+                return self._token
+            try:
+                import jwt
+                now = int(time.time())
+                app_jwt = jwt.encode(
+                    {"iat": now - 60, "exp": now + 540, "iss": self._app_id},
+                    self._private_key,
+                    algorithm="RS256",
+                )
+            except Exception as exc:
+                raise GitHubPublicationError(
+                    "Could not create GitHub App authentication token",
+                    code="github_app_authentication_failed",
+                    status_code=503,
+                ) from exc
+
+            request = urllib.request.Request(
+                f"https://api.github.com/app/installations/{self._installation_id}/access_tokens",
+                data=b"{}",
+                headers={
+                    "Authorization": f"Bearer {app_jwt}",
+                    "Accept": "application/vnd.github+json",
+                    "Content-Type": "application/json",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                    "User-Agent": "Cerbere-Cohort-Git-Publication",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=self._timeout) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                token = payload["token"]
+                from datetime import datetime
+                expires_at = datetime.fromisoformat(payload["expires_at"].replace("Z", "+00:00")).timestamp()
+            except Exception as exc:
+                raise GitHubPublicationError(
+                    "Could not obtain a GitHub App installation token",
+                    code="github_app_token_unavailable",
+                    status_code=503,
+                ) from exc
+            if not isinstance(token, str) or not token or expires_at <= time.time():
+                raise GitHubPublicationError(
+                    "GitHub returned an invalid installation token",
+                    code="github_app_token_invalid",
+                    status_code=503,
+                )
+            self._token = token
+            self._expires_at = expires_at
+            return token
+
+
 class GitHubRefPublisher:
     """Update an existing GitHub commit ref with GraphQL's beforeOid CAS.
 
@@ -26,23 +94,17 @@ class GitHubRefPublisher:
     GRAPHQL_URL = "https://api.github.com/graphql"
     REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
-    def __init__(self, token: str, *, timeout: float = 10.0):
-        if not token or not token.strip():
-            raise ValueError("GitHub token is required")
+    def __init__(self, token: str | None = None, *, token_provider=None, timeout: float = 10.0):
+        if (not token or not token.strip()) and token_provider is None:
+            raise ValueError("GitHub token or token provider is required")
         if not 1 <= timeout <= 30:
             raise ValueError("GitHub request timeout must be between 1 and 30 seconds")
-        self._token = token.strip()
+        self._token = token.strip() if token else None
+        self._token_provider = token_provider
         self._timeout = timeout
 
     @classmethod
     def from_env(cls) -> "GitHubRefPublisher":
-        token = os.getenv("COHORT_GITHUB_TOKEN", "").strip()
-        if not token:
-            raise GitHubPublicationError(
-                "GitHub publication is not configured",
-                code="github_publication_not_configured",
-                status_code=503,
-            )
         try:
             timeout = float(os.getenv("COHORT_GITHUB_TIMEOUT_SECONDS", "10"))
         except ValueError as exc:
@@ -51,6 +113,27 @@ class GitHubRefPublisher:
                 code="invalid_github_timeout",
                 status_code=503,
             ) from exc
+        app_id = os.getenv("COHORT_GITHUB_APP_ID", "").strip()
+        private_key = os.getenv("COHORT_GITHUB_APP_PRIVATE_KEY", "").strip()
+        installation_id = os.getenv("COHORT_GITHUB_APP_INSTALLATION_ID", "").strip()
+        if app_id and private_key and installation_id:
+            try:
+                provider = GitHubAppInstallationToken(
+                    app_id, private_key, installation_id, timeout=timeout
+                )
+                return cls(token_provider=provider, timeout=timeout)
+            except ValueError as exc:
+                raise GitHubPublicationError(
+                    str(exc), code="invalid_github_configuration", status_code=503
+                ) from exc
+
+        token = os.getenv("COHORT_GITHUB_TOKEN", "").strip()
+        if not token:
+            raise GitHubPublicationError(
+                "Configure a GitHub App installation or COHORT_GITHUB_TOKEN",
+                code="github_publication_not_configured",
+                status_code=503,
+            )
         try:
             return cls(token, timeout=timeout)
         except ValueError as exc:
@@ -144,7 +227,7 @@ class GitHubRefPublisher:
             )
 
         mutation = """
-        mutation CohortPublishRef($repositoryId: ID!, $refName: String!, $beforeOid: GitObjectID!, $afterOid: GitObjectID!, $clientMutationId: String) {
+        mutation CohortPublishRef($repositoryId: ID!, $refName: GitRefname!, $beforeOid: GitObjectID!, $afterOid: GitObjectID!, $clientMutationId: String) {
           updateRefs(input: {
             repositoryId: $repositoryId
             refUpdates: [{
@@ -224,7 +307,7 @@ class GitHubRefPublisher:
             self.GRAPHQL_URL,
             data=body,
             headers={
-                "Authorization": f"Bearer {self._token}",
+                "Authorization": f"Bearer {self._token_provider() if self._token_provider else self._token}",
                 "Content-Type": "application/json",
                 "Accept": "application/vnd.github+json",
                 "User-Agent": "Cerbere-Cohort-Git-Publication",
