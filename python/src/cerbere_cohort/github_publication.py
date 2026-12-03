@@ -177,9 +177,9 @@ class GitHubRefPublisher:
                 code="github_repository_not_allowed",
                 status_code=403,
             )
-        if not target_ref.startswith("refs/heads/"):
+        if not target_ref.startswith("refs/heads/") or target_ref.startswith("refs/heads/cohort-staging/"):
             raise GitHubPublicationError(
-                "Only branch refs can be published",
+                "Only non-staging branch refs can be publication targets",
                 code="invalid_publication_ref",
                 status_code=422,
             )
@@ -190,7 +190,9 @@ class GitHubRefPublisher:
             or any(
                 not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", part)
                 or ".." in part
+                or part.endswith(".")
                 or part.endswith(".lock")
+                or "@{" in part
                 for part in staging_parts
             )
         ):
