@@ -127,6 +127,7 @@ def test_publication_requires_current_resource_fencing_tokens(tmp_path):
     ("target_ref", "expected_sha", "new_sha", "code"),
     [
         ("refs/tags/v1", BASE_SHA, NEW_SHA, "invalid_publication_ref"),
+        ("refs/heads/.hidden", BASE_SHA, NEW_SHA, "invalid_publication_ref"),
         (TARGET_REF, "not-a-sha", NEW_SHA, "invalid_commit_sha"),
     ],
 )
