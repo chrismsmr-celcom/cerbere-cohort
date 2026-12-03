@@ -5,6 +5,9 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 ## [Unreleased]
 
 ### Documentation
+- Define the Git publication gateway security boundary, provider enforcement modes, request contract, and acceptance criteria for real-agent fencing.
+
+### Documentation
 - Added an example trace guide explaining the accepted first commit and the unresolved concurrent write that aborts the second branch; linked it from the README quick start and documentation index.
 
 ### Security
