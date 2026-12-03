@@ -176,6 +176,7 @@ Preferred authentication is a GitHub App installation:
 - `COHORT_GITHUB_APP_PRIVATE_KEY` (PEM; newlines may be literal or escaped as `\\n`)
 - `COHORT_GITHUB_APP_INSTALLATION_ID`
 - `COHORT_GITHUB_ALLOWED_REPOSITORIES` (comma-separated `owner/repository` allowlist)
+- `COHORT_GITHUB_ALLOWED_REFS` (comma-separated fully qualified branch refs or glob patterns, e.g. `refs/heads/main,refs/heads/release/*`)
 
 Set the GitHub App installation permissions to **Contents: Read and write**
 and install it only on repositories Cohort is allowed to publish to. The
@@ -213,10 +214,10 @@ repository permissions and end-to-end tests are in place.
 
 1. Implement and test the provider-neutral request model and authorization
    contract. Reuse the existing task and lease coordinators; do not duplicate
-   fencing logic.
-2. Implement a self-hosted receiver adapter or a hosted-provider adapter with
-   enforceable repository permissions. Select one provider before coding the
-   adapter.
+   fencing logic. (Implemented.)
+2. Implement a hosted-provider adapter with enforceable repository permissions.
+   GitHub is the first provider; its adapter and authenticated endpoint are
+   implemented, but commit ingestion and mandatory repository enforcement remain.
 3. Add concurrency tests where agent A's lease expires, agent B receives a
    higher token, and A's publication is rejected at the receiver.
 4. Add CAS tests for stale remote refs, idempotent retry tests, and failure
