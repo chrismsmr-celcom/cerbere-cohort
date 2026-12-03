@@ -4,6 +4,9 @@ All notable changes to Cohort are documented here. The project follows Semantic 
 
 ## [Unreleased]
 
+### Added
+- Add transaction-locked task and resource fencing authorization for Git publication, durable idempotency records, and publication audit events. The provider callback must still enforce remote compare-and-swap; no Git provider or HTTP endpoint is enabled yet.
+
 ### Documentation
 - Define the Git publication gateway security boundary, provider enforcement modes, request contract, and acceptance criteria for real-agent fencing.
 
