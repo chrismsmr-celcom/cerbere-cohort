@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, StrictInt, field_validator, model_validator
 from cerbere_cohort.workspace import Branch, Workspace, _MISSING
 from cerbere_cohort.events import event_actor
 from cerbere_cohort.telemetry import send_installation_ping
@@ -744,13 +744,15 @@ class GitPublicationRequest(BaseModel):
     target_ref: str = Field(min_length=12, max_length=255)
     expected_old_sha: str = Field(pattern=r"^[0-9a-fA-F]{40}$")
     new_sha: str = Field(pattern=r"^[0-9a-fA-F]{40}$")
-    fencing_token: int = Field(ge=1)
-    resource_fencing_tokens: dict[str, int] = Field(default_factory=dict)
+    fencing_token: StrictInt = Field(ge=1)
+    resource_fencing_tokens: dict[str, StrictInt] = Field(default_factory=dict)
 
-    @field_validator("resource_fencing_tokens")
+    @field_validator("resource_fencing_tokens", mode="before")
     @classmethod
     def validate_resource_tokens(cls, value):
-        if any(not key.strip() or isinstance(token, bool) or token < 1 for key, token in value.items()):
+        if not isinstance(value, dict) or any(not isinstance(token, int) or isinstance(token, bool) or token < 1 for token in value.values()):
+            raise ValueError("resource fencing tokens must be positive integers")
+        if any(not isinstance(key, str) or not key.strip() for key in value):
             raise ValueError("resource fencing tokens must be positive integers with non-empty resource keys")
         return value
 
