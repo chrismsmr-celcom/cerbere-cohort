@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, StrictInt, field_validator, model_validator
 from cerbere_cohort.workspace import Branch, Workspace, _MISSING
 from cerbere_cohort.events import event_actor
 from cerbere_cohort.telemetry import send_installation_ping
@@ -739,6 +739,24 @@ class TaskFailRequest(TaskOwnerRequest):
     error: str = Field(min_length=1, max_length=4000)
 
 
+class GitPublicationRequest(BaseModel):
+    repository_id: str = Field(min_length=3, max_length=200)
+    target_ref: str = Field(min_length=12, max_length=255)
+    expected_old_sha: str = Field(pattern=r"^[0-9a-fA-F]{40}$")
+    new_sha: str = Field(pattern=r"^[0-9a-fA-F]{40}$")
+    fencing_token: StrictInt = Field(ge=1)
+    resource_fencing_tokens: dict[str, StrictInt] = Field(default_factory=dict)
+
+    @field_validator("resource_fencing_tokens", mode="before")
+    @classmethod
+    def validate_resource_tokens(cls, value):
+        if not isinstance(value, dict) or any(not isinstance(token, int) or isinstance(token, bool) or token < 1 for token in value.values()):
+            raise ValueError("resource fencing tokens must be positive integers")
+        if any(not isinstance(key, str) or not key.strip() for key in value):
+            raise ValueError("resource fencing tokens must be positive integers with non-empty resource keys")
+        return value
+
+
 def _task_coordinator() -> TaskCoordinator:
     return TaskCoordinator(workspace._conn)
 
@@ -840,6 +858,45 @@ def complete_task(
         return _task_call(lambda: _task_coordinator().complete(
             task_id, body.agent_id, body.fencing_token, body.result, body.idempotency_key
         ))
+
+
+@app.post("/api/tasks/{task_id}/publish/github")
+def publish_github_ref(
+    task_id: str,
+    body: GitPublicationRequest,
+    context: dict[str, Any] = Depends(require_workspace_write_access),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    # Git publication is an agent operation. Workspace-user credentials cannot
+    # impersonate an agent or supply a fencing token on its behalf.
+    agent_id = context.get("agent_id")
+    if context.get("principal_type") != "agent" or not isinstance(agent_id, str) or not agent_id:
+        raise HTTPException(403, "An authenticated agent credential is required")
+    if not isinstance(idempotency_key, str) or not idempotency_key.strip() or len(idempotency_key) > 200:
+        raise HTTPException(422, "Idempotency-Key must contain 1 to 200 characters")
+
+    from cerbere_cohort.github_publication import GitHubPublicationError, GitHubRefPublisher
+
+    try:
+        publisher = GitHubRefPublisher.from_env()
+        with _lock:
+            return _task_call(lambda: _task_coordinator().publish_with_fencing(
+                task_id=task_id,
+                agent_id=agent_id,
+                fencing_token=body.fencing_token,
+                repository_id=body.repository_id,
+                target_ref=body.target_ref,
+                expected_old_sha=body.expected_old_sha,
+                new_sha=body.new_sha,
+                idempotency_key=idempotency_key,
+                resource_fencing_tokens=body.resource_fencing_tokens,
+                publish_ref=publisher.publish_ref,
+            ))
+    except GitHubPublicationError as exc:
+        raise HTTPException(
+            exc.status_code,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
 
 
 @app.post("/api/tasks/{task_id}/retry")
