@@ -411,7 +411,8 @@ class TaskCoordinator:
 
             for resource_key, resource_token in resources.items():
                 lease = self._conn.execute(
-                    "SELECT agent_id, expires_at, fencing_token FROM leases WHERE resource_key = ?",
+                    "SELECT leases.agent_id, leases.expires_at, lease_counters.fencing_token "
+                    "FROM leases JOIN lease_counters USING (resource_key) WHERE leases.resource_key = ?",
                     (resource_key,),
                 ).fetchone()
                 if (
