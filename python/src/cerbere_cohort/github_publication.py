@@ -148,6 +148,11 @@ class GitHubRefPublisher:
         raw = os.getenv("COHORT_GITHUB_ALLOWED_REPOSITORIES", "")
         return {item.strip().lower() for item in raw.split(",") if item.strip()}
 
+    @staticmethod
+    def allowed_refs() -> list[str]:
+        raw = os.getenv("COHORT_GITHUB_ALLOWED_REFS", "")
+        return [item.strip() for item in raw.split(",") if item.strip()]
+
     def publish_ref(
         self,
         repository_id: str,
@@ -175,6 +180,13 @@ class GitHubRefPublisher:
                 code="invalid_publication_ref",
                 status_code=422,
             )
+        allowed_refs = self.allowed_refs()
+        if not allowed_refs or not any(fnmatch.fnmatchcase(target_ref, pattern) for pattern in allowed_refs):
+            raise GitHubPublicationError(
+                "Target ref is not allowlisted for Cohort Git publication",
+                code="github_ref_not_allowed",
+                status_code=403,
+            )
 
         owner, name = repository_id.split("/", 1)
         query = """
@@ -182,7 +194,7 @@ class GitHubRefPublisher:
           repository(owner: $owner, name: $name) {
             id
             ref(qualifiedName: $ref) { target { oid } }
-            object(oid: $newSha) { oid }
+            object(oid: $newSha) { ... on Commit { oid } }
           }
         }
         """
