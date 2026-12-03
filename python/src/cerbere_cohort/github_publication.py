@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from functools import lru_cache
 import re
 import threading
 import time
@@ -104,6 +105,7 @@ class GitHubRefPublisher:
         self._timeout = timeout
 
     @classmethod
+    @lru_cache(maxsize=1)
     def from_env(cls) -> "GitHubRefPublisher":
         try:
             timeout = float(os.getenv("COHORT_GITHUB_TIMEOUT_SECONDS", "10"))
