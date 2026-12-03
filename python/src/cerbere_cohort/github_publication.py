@@ -161,6 +161,8 @@ class GitHubRefPublisher:
         expected_old_sha: str,
         new_sha: str,
         idempotency_key: str,
+        *,
+        staging_ref: str,
     ) -> dict[str, Any]:
         if not self.REPOSITORY_PATTERN.fullmatch(repository_id):
             raise GitHubPublicationError(
@@ -181,6 +183,22 @@ class GitHubRefPublisher:
                 code="invalid_publication_ref",
                 status_code=422,
             )
+        staging_prefix = "refs/heads/cohort-staging/"
+        staging_parts = staging_ref[len(staging_prefix):].split("/") if staging_ref.startswith(staging_prefix) else []
+        if (
+            len(staging_parts) != 2
+            or any(
+                not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", part)
+                or ".." in part
+                or part.endswith(".lock")
+                for part in staging_parts
+            )
+        ):
+            raise GitHubPublicationError(
+                "staging_ref must use refs/heads/cohort-staging/<task>/<attempt>",
+                code="invalid_staging_ref",
+                status_code=422,
+            )
         allowed_refs = self.allowed_refs()
         if not allowed_refs or not any(fnmatch.fnmatchcase(target_ref, pattern) for pattern in allowed_refs):
             raise GitHubPublicationError(
@@ -191,16 +209,18 @@ class GitHubRefPublisher:
 
         owner, name = repository_id.split("/", 1)
         query = """
-        query CohortPublicationTarget($owner: String!, $name: String!, $ref: String!, $newSha: GitObjectID!) {
+        query CohortPublicationTarget($owner: String!, $name: String!, $ref: String!, $stagingRef: String!, $newSha: GitObjectID!) {
           repository(owner: $owner, name: $name) {
             id
             ref(qualifiedName: $ref) { target { oid } }
+            staging: ref(qualifiedName: $stagingRef) { target { oid } }
             object(oid: $newSha) { ... on Commit { oid } }
           }
         }
         """
         target = self._graphql(query, {
-            "owner": owner, "name": name, "ref": target_ref, "newSha": new_sha,
+            "owner": owner, "name": name, "ref": target_ref,
+            "stagingRef": staging_ref, "newSha": new_sha,
         })
         repository = target.get("repository")
         if not repository:
@@ -215,6 +235,20 @@ class GitHubRefPublisher:
                 "Target branch does not exist on GitHub",
                 code="github_ref_not_found",
                 status_code=404,
+            )
+        staging = repository.get("staging")
+        if not staging:
+            raise GitHubPublicationError(
+                "Staging branch does not exist on GitHub",
+                code="github_staging_ref_not_found",
+                status_code=404,
+            )
+        staged_sha = staging.get("target", {}).get("oid", "").lower()
+        if staged_sha != new_sha.lower():
+            raise GitHubPublicationError(
+                "Staging branch does not point to the proposed commit",
+                code="github_staging_sha_mismatch",
+                status_code=409,
             )
         if not repository.get("object"):
             raise GitHubPublicationError(
@@ -270,7 +304,7 @@ class GitHubRefPublisher:
             # the ref before deciding whether the operation failed.
             try:
                 observed = self._graphql(query, {
-                    "owner": owner, "name": name, "ref": target_ref, "newSha": proposed,
+                    "owner": owner, "name": name, "ref": target_ref, "stagingRef": staging_ref, "newSha": proposed,
                 })
                 observed_repo = observed.get("repository") or {}
                 observed_ref = observed_repo.get("ref") or {}
@@ -297,7 +331,7 @@ class GitHubRefPublisher:
         # updateRefs' payload only returns clientMutationId. Confirm the
         # resulting ref explicitly; never infer success from HTTP 200 alone.
         confirmed = self._graphql(query, {
-            "owner": owner, "name": name, "ref": target_ref, "newSha": proposed,
+            "owner": owner, "name": name, "ref": target_ref, "stagingRef": staging_ref, "newSha": proposed,
         })
         confirmed_repo = confirmed.get("repository") or {}
         confirmed_ref = confirmed_repo.get("ref") or {}
