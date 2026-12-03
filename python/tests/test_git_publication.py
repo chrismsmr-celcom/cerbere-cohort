@@ -55,8 +55,8 @@ def test_publication_calls_provider_and_persists_idempotent_result(tmp_path):
 
 def test_publication_rejects_stale_task_token_before_provider_call(tmp_path):
     store = PersistentWorkspace(tmp_path / "git-publication-stale.db")
-    tasks, task_id, token_a = _running_task(store, lease_seconds=0.1)
-    time.sleep(0.15)
+    tasks, task_id, token_a = _running_task(store, lease_seconds=1)
+    time.sleep(1.05)
     owner_b = tasks.claim(task_id, "agent-b", lease_seconds=30)
     tasks.start(task_id, "agent-b", owner_b["fencing_token"])
     called = False
