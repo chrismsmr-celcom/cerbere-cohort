@@ -71,3 +71,26 @@ def test_legacy_metadata_table_is_still_namespaced():
     select_sql = _Connection._translate("SELECT key, value FROM metadata")
     assert create_sql.startswith("CREATE TABLE IF NOT EXISTS public.cohort_metadata")
     assert select_sql == "SELECT key, value FROM public.cohort_metadata"
+
+
+def test_git_publication_records_are_organization_scoped():
+    sql = _Connection._translate(
+        "CREATE TABLE IF NOT EXISTS git_publications (idempotency_key TEXT PRIMARY KEY)",
+        "cohort_org_123",
+    )
+    assert sql == (
+        "CREATE TABLE IF NOT EXISTS cohort_org_123.cohort_git_publications "
+        "(idempotency_key TEXT PRIMARY KEY)"
+    )
+
+
+def test_publication_resource_lease_query_maps_both_tables():
+    sql = _Connection._translate(
+        "SELECT l.agent_id, l.expires_at, c.fencing_token "
+        "FROM leases AS l JOIN lease_counters AS c USING (resource_key) "
+        "WHERE l.resource_key = ?",
+        "cohort_org_123",
+    )
+    assert "FROM cohort_org_123.cohort_leases AS l" in sql
+    assert "JOIN cohort_org_123.cohort_lease_counters AS c" in sql
+    assert "%s" in sql

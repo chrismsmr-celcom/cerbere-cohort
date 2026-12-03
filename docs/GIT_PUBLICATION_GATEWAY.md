@@ -110,6 +110,26 @@ agent.
 | Same idempotency key and different request | Reject with idempotency conflict |
 | Cohort authorization unavailable | Fail closed; no ref update |
 
+## Implementation status
+
+The first core slice now provides a transaction-locked task publication guard.
+It validates the active task owner and fencing token, checks supplied resource
+lease tokens against durable lease state, persists idempotent publication
+results, and emits a `task.git_published` audit event.
+
+The provider callback executes while the Cohort transaction lock is held. This
+prevents another Cohort task claim from replacing the owner between
+authorization and the remote ref update. The callback is required to use a
+provider-side compare-and-swap and a bounded network timeout. It must also
+treat a retry where the target already equals the requested new SHA as
+idempotent, covering the failure window where the provider update succeeds but
+the local database commit does not.
+
+This slice is an internal coordinator primitive only. It does not expose an
+HTTP publication endpoint, upload Git objects, install a GitHub App, or block
+direct pushes. Cohort must not claim remote Git publication protection until
+the provider adapter and repository permissions are deployed and tested.
+
 ## Integration sequence
 
 1. Implement and test the provider-neutral request model and authorization
