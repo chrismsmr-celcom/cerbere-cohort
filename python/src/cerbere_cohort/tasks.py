@@ -369,6 +369,8 @@ class TaskCoordinator:
             repository_id, target_ref, expected_old_sha, new_sha
         )):
             raise TaskError("Invalid publication target", code="invalid_publication", status_code=422)
+        if not target_ref.startswith("refs/heads/"):
+            raise TaskError("Only branch refs can be published", code="invalid_publication_ref", status_code=422)
         branch_name = target_ref.removeprefix("refs/heads/")
         forbidden_ref_chars = set(" ~^:?*[\\\\")
         ref_parts = branch_name.split("/")
@@ -385,8 +387,10 @@ class TaskCoordinator:
             if len(value) != 40 or any(char not in "0123456789abcdefABCDEF" for char in value):
                 raise TaskError("Commit SHA must be a 40-character hexadecimal SHA-1", code="invalid_commit_sha", status_code=422)
 
-        resources = resource_fencing_tokens or {}
-        if not isinstance(resources, dict) or any(
+        if resource_fencing_tokens is not None and not isinstance(resource_fencing_tokens, dict):
+            raise TaskError("Invalid resource fencing tokens", code="invalid_resource_fencing_tokens", status_code=422)
+        resources = resource_fencing_tokens if resource_fencing_tokens is not None else {}
+        if any(
             not isinstance(key, str) or not key.strip()
             or not isinstance(token, int) or isinstance(token, bool) or token < 1
             for key, token in resources.items()
