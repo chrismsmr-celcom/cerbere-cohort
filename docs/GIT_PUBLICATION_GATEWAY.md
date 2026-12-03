@@ -125,10 +125,13 @@ treat a retry where the target already equals the requested new SHA as
 idempotent, covering the failure window where the provider update succeeds but
 the local database commit does not.
 
-This slice is an internal coordinator primitive only. It does not expose an
-HTTP publication endpoint, upload Git objects, install a GitHub App, or block
-direct pushes. Cohort must not claim remote Git publication protection until
-the provider adapter and repository permissions are deployed and tested.
+The coordinator primitive is now used by an authenticated GitHub publication
+endpoint. The endpoint uses a GitHub App installation token (or a configured
+fine-grained token), verifies a task-scoped staging ref, and applies a
+compare-and-swap update to the target ref. It still does not upload Git objects
+or block direct pushes by itself. Cohort must not claim mandatory remote Git
+publication protection until the repository rulesets and real stale-agent
+tests are deployed and verified.
 
 ## GitHub adapter (first implementation)
 
@@ -216,8 +219,9 @@ repository permissions and end-to-end tests are in place.
    contract. Reuse the existing task and lease coordinators; do not duplicate
    fencing logic. (Implemented.)
 2. Implement a hosted-provider adapter with enforceable repository permissions.
-   GitHub is the first provider; its adapter and authenticated endpoint are
-   implemented, but commit ingestion and mandatory repository enforcement remain.
+   GitHub is the first provider; the authenticated endpoint now requires a
+   verified task-scoped staging ref. Mandatory repository enforcement and the
+   stale-agent end-to-end test remain.
 3. Add concurrency tests where agent A's lease expires, agent B receives a
    higher token, and A's publication is rejected at the receiver.
 4. Add CAS tests for stale remote refs, idempotent retry tests, and failure
