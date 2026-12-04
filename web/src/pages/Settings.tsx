@@ -264,6 +264,16 @@ export default function Settings({ ctx, dark, setDark, mode, setMode, canManageT
   };
 
   const readinessEntries = readiness ? Object.entries(readiness.checks) : [];
+  const workspaceId = getActiveWorkspaceId();
+  const copyWorkspaceId = async () => {
+    if (!workspaceId) return;
+    try {
+      await navigator.clipboard.writeText(workspaceId);
+      toast("Workspace ID copied");
+    } catch {
+      toast("Clipboard access is unavailable in this browser.", "err");
+    }
+  };
 
   return <div className="page settings-page">
     <PageHead title="Settings" description="Manage your workspace, integrations and preferences." />
@@ -402,7 +412,11 @@ export default function Settings({ ctx, dark, setDark, mode, setMode, canManageT
       </Card>
       <Card id="settings-connection" className="c6" title="API connection" description="Set at build time with VITE_* variables">
         <Line label="API base URL" value={API_BASE || "Same origin (proxied to /api)"} />
-        <Line label="Active workspace ID" value={getActiveWorkspaceId() ? `${getActiveWorkspaceId().slice(0, 8)}…` : "Not selected"} />
+        <div className="kv"><span>Active workspace ID</span><code style={{ overflowWrap: "anywhere", textAlign: "right" }}>{workspaceId || "Not selected"}</code></div>
+        <div style={{ padding: "0 24px 16px" }}>
+          <button className="btn btn-secondary" type="button" onClick={() => void copyWorkspaceId()} disabled={!workspaceId}>Copy workspace ID</button>
+          <p className="muted" style={{ margin: "8px 0 0" }}>Use this value as the <code>X-Organization-ID</code> header when calling the Cohort API.</p>
+        </div>
         <div className="kv"><span>Status</span>{ctx.data.connected ? <Tag tone="ok">Connected</Tag> : <Tag tone="err">Offline</Tag>}</div>
       </Card>
     </div>
