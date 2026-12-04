@@ -11,6 +11,7 @@ import type { CohortWorkspace } from "./auth";
 import type { Branch, CerbereSummary, Tab } from "./lib/types";
 import type { Ctx } from "./pages/ctx";
 import Overview from "./pages/Overview";
+import Tasks from "./pages/Tasks";
 import Branches from "./pages/Branches";
 import State from "./pages/State";
 import Leases from "./pages/Leases";
@@ -22,7 +23,7 @@ import Coordination from "./pages/Coordination";
 import Settings from "./pages/Settings";
 import "./styles/app.css";
 
-const TABS: Record<Tab, string> = { overview: "Overview", branches: "Branches", state: "Shared state", leases: "Leases", events: "Event log", gateway: "Gateway", performance: "Performance", advisor: "Advisor", coordination: "Coordination", settings: "Setting" };
+const TABS: Record<Tab, string> = { overview: "Overview", tasks: "Tasks", branches: "Branches", state: "Shared state", leases: "Leases", events: "Event log", gateway: "Gateway", performance: "Performance", advisor: "Advisor", coordination: "Coordination", settings: "Setting" };
 const readTab = (): Tab => { const h = window.location.hash.replace(/^#\/?/, "") as Tab; return h in TABS ? h : "overview"; };
 const stored = <T extends string>(key: string, allowed: T[], fallback: T): T => { try { const v = localStorage.getItem(key) as T | null; return v && allowed.includes(v) ? v : fallback; } catch { return fallback; } };
 
@@ -73,6 +74,7 @@ function Shell({ userEmail, onSignOut, workspaces, activeWorkspace, onWorkspaceC
       <Topbar crumb={TABS[tab]} connected={data.connected} loaded={data.loaded} onSearch={() => setModal({ kind: "palette" })} onRefresh={() => void refresh()} onMenu={() => setMobileOpen(!mobileOpen)} />
       <main>
         {tab === "overview" && <Overview ctx={ctx} />}
+        {tab === "tasks" && <Tasks />}
         {tab === "branches" && <Branches ctx={ctx} />}
         {tab === "state" && <State ctx={ctx} />}
         {tab === "leases" && <Leases ctx={ctx} />}
