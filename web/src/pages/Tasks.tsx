@@ -13,8 +13,8 @@ type Task = {
 };
 type TaskEvent = { event_id: string; task_id: string; agent_id: string | null; action: string; fencing_token: number; payload: Record<string, unknown>; created_at: number };
 
-const statusTone: Record<Task["status"], "default" | "ok" | "warn" | "err"> = {
-  pending: "default", assigned: "warn", running: "warn", completed: "ok", failed: "err",
+const statusTone: Record<Task["status"], "accent" | "ok" | "warn" | "err"> = {
+  pending: "accent", assigned: "warn", running: "warn", completed: "ok", failed: "err",
 };
 const dateTime = (value: number | null) => value ? new Date(value * 1000).toLocaleString() : "—";
 const pretty = (value: unknown) => JSON.stringify(value ?? {}, null, 2);
