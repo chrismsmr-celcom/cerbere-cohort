@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Cable, Activity, Building2, ChevronsUpDown, Database, Gauge, GitBranch, LayoutDashboard, Lightbulb, LogOut, Lock, Moon, PanelLeft, ScrollText, Settings, Sparkles, Sun } from "lucide-react";
+import { Cable, Activity, Building2, ClipboardList, ChevronsUpDown, Database, Gauge, GitBranch, LayoutDashboard, Lightbulb, LogOut, Lock, Moon, PanelLeft, ScrollText, Settings, Sparkles, Sun } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Tab } from "../lib/types";
 import type { CohortWorkspace } from "../auth";
@@ -44,6 +44,7 @@ export default function Sidebar(props: {
       <nav className="nav-scroll">
         <div className="nav-group">Workspace</div>
         {item("overview", "Overview", <LayoutDashboard size={18} />)}
+        {item("tasks", "Tasks", <ClipboardList size={18} />)}
         {item("branches", "Branches", <GitBranch size={18} />, props.openBranches)}
         {item("state", "Shared state", <Database size={18} />)}
         {item("leases", "Leases", <Lock size={18} />)}
